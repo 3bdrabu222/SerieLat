@@ -1,3 +1,5 @@
+import { useTitle } from '../lib/hooks';
+import { t, TMDB_LANG } from '../lib/i18n';
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Loader2, Search, Film, Tv, Users } from 'lucide-react';
@@ -30,6 +32,7 @@ type MediaType = 'all' | 'tv' | 'movie' | 'person';
 export function SearchResults() {
   const [searchParams] = useSearchParams();
   const query = searchParams.get('q');
+  useTitle(query || t('Search'));
   const [series, setSeries] = React.useState<TVSeries[]>([]);
   const [movies, setMovies] = React.useState<Movie[]>([]);
   const [people, setPeople] = React.useState<Person[]>([]);
@@ -46,9 +49,9 @@ export function SearchResults() {
     try {
       if (mediaType === 'all') {
         const [tvResponse, movieResponse, peopleResponse] = await Promise.all([
-          fetch(`${TMDB_BASE_URL}/search/tv?api_key=${TMDB_API_KEY}&language=en-US&query=${encodeURIComponent(query)}&page=${pageNumber}`),
-          fetch(`${TMDB_BASE_URL}/search/movie?api_key=${TMDB_API_KEY}&language=en-US&query=${encodeURIComponent(query)}&page=${pageNumber}&include_adult=false`),
-          fetch(`${TMDB_BASE_URL}/search/person?api_key=${TMDB_API_KEY}&language=en-US&query=${encodeURIComponent(query)}&page=${pageNumber}&include_adult=false`)
+          fetch(`${TMDB_BASE_URL}/search/tv?api_key=${TMDB_API_KEY}&language=${TMDB_LANG}&query=${encodeURIComponent(query)}&page=${pageNumber}`),
+          fetch(`${TMDB_BASE_URL}/search/movie?api_key=${TMDB_API_KEY}&language=${TMDB_LANG}&query=${encodeURIComponent(query)}&page=${pageNumber}&include_adult=false`),
+          fetch(`${TMDB_BASE_URL}/search/person?api_key=${TMDB_API_KEY}&language=${TMDB_LANG}&query=${encodeURIComponent(query)}&page=${pageNumber}&include_adult=false`)
         ]);
         
         const [tvData, movieData, peopleData] = await Promise.all([
@@ -70,7 +73,7 @@ export function SearchResults() {
         setHasMore(tvData.page < tvData.total_pages || movieData.page < movieData.total_pages || peopleData.page < peopleData.total_pages);
       } else if (mediaType === 'tv') {
         const response = await fetch(
-          `${TMDB_BASE_URL}/search/tv?api_key=${TMDB_API_KEY}&language=en-US&query=${encodeURIComponent(query)}&page=${pageNumber}`
+          `${TMDB_BASE_URL}/search/tv?api_key=${TMDB_API_KEY}&language=${TMDB_LANG}&query=${encodeURIComponent(query)}&page=${pageNumber}`
         );
         const data = await response.json();
         
@@ -85,7 +88,7 @@ export function SearchResults() {
         setHasMore(data.page < data.total_pages);
       } else if (mediaType === 'movie') {
         const response = await fetch(
-          `${TMDB_BASE_URL}/search/movie?api_key=${TMDB_API_KEY}&language=en-US&query=${encodeURIComponent(query)}&page=${pageNumber}&include_adult=false`
+          `${TMDB_BASE_URL}/search/movie?api_key=${TMDB_API_KEY}&language=${TMDB_LANG}&query=${encodeURIComponent(query)}&page=${pageNumber}&include_adult=false`
         );
         const data = await response.json();
         
@@ -100,7 +103,7 @@ export function SearchResults() {
         setHasMore(data.page < data.total_pages);
       } else if (mediaType === 'person') {
         const response = await fetch(
-          `${TMDB_BASE_URL}/search/person?api_key=${TMDB_API_KEY}&language=en-US&query=${encodeURIComponent(query)}&page=${pageNumber}&include_adult=false`
+          `${TMDB_BASE_URL}/search/person?api_key=${TMDB_API_KEY}&language=${TMDB_LANG}&query=${encodeURIComponent(query)}&page=${pageNumber}&include_adult=false`
         );
         const data = await response.json();
         
@@ -116,6 +119,8 @@ export function SearchResults() {
       }
     } catch (error) {
       console.error('Error searching content:', error);
+      // Otherwise the visible loader asks for the next page at once, forever.
+      setHasMore(false);
     } finally {
       setLoading(false);
     }
@@ -159,8 +164,8 @@ export function SearchResults() {
     return (
       <div className="text-center py-12">
         <Search className="w-12 h-12 mx-auto text-gray-400 mb-4" />
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Universal Search</h2>
-        <p className="text-gray-600 dark:text-gray-400">Search for movies, TV shows, and people</p>
+        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">{t('Universal Search')}</h2>
+        <p className="text-gray-600 dark:text-gray-400">{t('Search for movies, TV shows, and people')}</p>
       </div>
     );
   }
@@ -171,10 +176,10 @@ export function SearchResults() {
     <div className="space-y-8">
       <div>
         <h2 className="text-3xl font-bold mb-2 text-gray-900 dark:text-white">
-          Search Results
+          {t('Search Results')}
         </h2>
         <p className="text-gray-600 dark:text-gray-400 mb-4">
-          Showing results for "{query}"
+          {t('Showing results for "')}{query}"
         </p>
         
         {/* Filter Buttons */}
@@ -187,7 +192,7 @@ export function SearchResults() {
                 : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700'
             }`}
           >
-            All ({totalResults})
+            {t('All (')}{totalResults})
           </button>
           <button
             onClick={() => setMediaType('tv')}
@@ -198,7 +203,7 @@ export function SearchResults() {
             }`}
           >
             <Tv className="w-4 h-4" />
-            TV Series ({series.length})
+            {t('TV Series (')}{series.length})
           </button>
           <button
             onClick={() => setMediaType('movie')}
@@ -209,7 +214,7 @@ export function SearchResults() {
             }`}
           >
             <Film className="w-4 h-4" />
-            Movies ({movies.length})
+            {t('Movies (')}{movies.length})
           </button>
           <button
             onClick={() => setMediaType('person')}
@@ -220,7 +225,7 @@ export function SearchResults() {
             }`}
           >
             <Users className="w-4 h-4" />
-            People ({people.length})
+            {t('People (')}{people.length})
           </button>
         </div>
       </div>
@@ -233,7 +238,7 @@ export function SearchResults() {
               {mediaType === 'all' && (
                 <h3 className="text-2xl font-bold mb-4 text-gray-900 dark:text-white flex items-center gap-2">
                   <Film className="w-6 h-6" />
-                  Movies
+                  {t('Movies')}
                 </h3>
               )}
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
@@ -250,7 +255,7 @@ export function SearchResults() {
               {mediaType === 'all' && (
                 <h3 className="text-2xl font-bold mb-4 text-gray-900 dark:text-white flex items-center gap-2">
                   <Tv className="w-6 h-6" />
-                  TV Series
+                  {t('TV Series')}
                 </h3>
               )}
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
@@ -267,7 +272,7 @@ export function SearchResults() {
               {mediaType === 'all' && (
                 <h3 className="text-2xl font-bold mb-4 text-gray-900 dark:text-white flex items-center gap-2">
                   <Users className="w-6 h-6" />
-                  People
+                  {t('People')}
                 </h3>
               )}
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-6">
@@ -280,7 +285,7 @@ export function SearchResults() {
         </div>
       ) : !loading ? (
         <div className="text-center py-12">
-          <p className="text-gray-600 dark:text-gray-400">No results found for "{query}"</p>
+          <p className="text-gray-600 dark:text-gray-400">{t('No results found for "')}{query}"</p>
         </div>
       ) : null}
 

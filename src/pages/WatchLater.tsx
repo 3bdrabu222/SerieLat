@@ -1,9 +1,12 @@
+import { useTitle } from '../lib/hooks';
+import { t } from '../lib/i18n';
 import { Link } from 'react-router-dom';
 import { Clock, Star, Calendar, Trash2, Film, Tv } from 'lucide-react';
 import { useWatchLater } from '../context/WatchLaterContext';
 import { useState } from 'react';
 
 export const WatchLater = () => {
+  useTitle(t('Watch Later'));
   const { watchLaterItems, loading, removeFromWatchLater } = useWatchLater();
   const [removingId, setRemovingId] = useState<string | null>(null);
 
@@ -27,8 +30,8 @@ export const WatchLater = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div className="min-h-[70vh] flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600"></div>
       </div>
     );
   }
@@ -38,16 +41,16 @@ export const WatchLater = () => {
       <div className="min-h-[60vh] flex flex-col items-center justify-center">
         <Clock size={64} className="text-gray-400 dark:text-gray-600 mb-4" />
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-          No Items in Watch Later
+          {t('No Items in Watch Later')}
         </h2>
         <p className="text-gray-600 dark:text-gray-400 mb-6 text-center max-w-md">
-          Save movies and TV series to watch later and keep track of what you want to see!
+          {t('Save movies and TV series to watch later and keep track of what you want to see!')}
         </p>
         <Link
           to="/"
-          className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-300"
+          className="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors duration-300"
         >
-          Browse Content
+          {t('Browse Content')}
         </Link>
       </div>
     );
@@ -57,13 +60,13 @@ export const WatchLater = () => {
     <div className="space-y-12">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Clock size={32} className="text-blue-600" />
+        <Clock size={32} className="text-red-600" />
         <div>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-            Watch Later
+            {t('Watch Later')}
           </h1>
           <p className="text-gray-600 dark:text-gray-400 mt-1">
-            {watchLaterItems.length} total items ({movies.length} movies, {tvShows.length} shows)
+            {watchLaterItems.length} {t('total items (')}{movies.length} {t('movies,')} {tvShows.length} {t('shows)')}
           </p>
         </div>
       </div>
@@ -73,13 +76,13 @@ export const WatchLater = () => {
         <div className="space-y-6">
           {/* Movies Header */}
           <div className="flex items-center gap-3">
-            <Film size={28} className="text-blue-600" />
+            <Film size={28} className="text-red-600" />
             <div>
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                Movies to Watch
+                {t('Movies to Watch')}
               </h2>
               <p className="text-gray-600 dark:text-gray-400 mt-1">
-                {movies.length} {movies.length === 1 ? 'movie' : 'movies'}
+                {movies.length} {movies.length === 1 ? t('movie') : t('movies')}
               </p>
             </div>
           </div>
@@ -89,7 +92,7 @@ export const WatchLater = () => {
             {movies.map((item) => (
               <div
                 key={item.id}
-                className="group relative bg-white dark:bg-gray-800 rounded-lg overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2"
+                className="group relative bg-white dark:bg-gray-800 rounded-lg overflow-hidden transition-all duration-300 transform hover:-translate-y-2"
               >
                 <Link 
                   to={`/movie/${item.itemId}`} 
@@ -111,12 +114,12 @@ export const WatchLater = () => {
                     )}
 
                     {/* Remove Button Overlay */}
-                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <div className="absolute top-2 end-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                       <button
                         onClick={(e) => handleRemove(item.itemId, e)}
                         disabled={removingId === item.itemId}
-                        className="p-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
-                        title="Remove from Watch Later"
+                        className="p-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed "
+                        title={t('Remove from Watch Later')}
                       >
                         {removingId === item.itemId ? (
                           <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -128,7 +131,7 @@ export const WatchLater = () => {
 
                     {/* Rating Badge */}
                     {item.rating && (
-                      <div className="absolute top-2 left-2 bg-black/80 backdrop-blur-sm px-2 py-1 rounded-lg flex items-center gap-1">
+                      <div className="absolute top-2 start-2 bg-black/80 backdrop-blur-sm px-2 py-1 rounded-lg flex items-center gap-1">
                         <Star size={14} className="text-yellow-400 fill-current" />
                         <span className="text-white text-sm font-semibold">
                           {item.rating.toFixed(1)}
@@ -164,10 +167,10 @@ export const WatchLater = () => {
             <Tv size={28} className="text-red-600" />
             <div>
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                TV Shows to Watch
+                {t('TV Shows to Watch')}
               </h2>
               <p className="text-gray-600 dark:text-gray-400 mt-1">
-                {tvShows.length} {tvShows.length === 1 ? 'show' : 'shows'}
+                {tvShows.length} {tvShows.length === 1 ? t('show') : t('shows')}
               </p>
             </div>
           </div>
@@ -177,7 +180,7 @@ export const WatchLater = () => {
             {tvShows.map((item) => (
               <div
                 key={item.id}
-                className="group relative bg-white dark:bg-gray-800 rounded-lg overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2"
+                className="group relative bg-white dark:bg-gray-800 rounded-lg overflow-hidden transition-all duration-300 transform hover:-translate-y-2"
               >
                 <Link 
                   to={`/series/${item.itemId}`} 
@@ -199,12 +202,12 @@ export const WatchLater = () => {
                     )}
 
                     {/* Remove Button Overlay */}
-                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <div className="absolute top-2 end-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                       <button
                         onClick={(e) => handleRemove(item.itemId, e)}
                         disabled={removingId === item.itemId}
-                        className="p-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
-                        title="Remove from Watch Later"
+                        className="p-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed "
+                        title={t('Remove from Watch Later')}
                       >
                         {removingId === item.itemId ? (
                           <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -216,7 +219,7 @@ export const WatchLater = () => {
 
                     {/* Rating Badge */}
                     {item.rating && (
-                      <div className="absolute top-2 left-2 bg-black/80 backdrop-blur-sm px-2 py-1 rounded-lg flex items-center gap-1">
+                      <div className="absolute top-2 start-2 bg-black/80 backdrop-blur-sm px-2 py-1 rounded-lg flex items-center gap-1">
                         <Star size={14} className="text-yellow-400 fill-current" />
                         <span className="text-white text-sm font-semibold">
                           {item.rating.toFixed(1)}

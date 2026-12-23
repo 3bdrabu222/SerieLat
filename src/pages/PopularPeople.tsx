@@ -1,3 +1,5 @@
+import { useTitle } from '../lib/hooks';
+import { t, TMDB_LANG } from '../lib/i18n';
 import React, { useState, useEffect } from 'react';
 import { Users, Loader2, AlertCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -13,6 +15,7 @@ interface Person {
 }
 
 const PopularPeople: React.FC = () => {
+  useTitle(t('People'));
   const [people, setPeople] = useState<Person[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +42,7 @@ const PopularPeople: React.FC = () => {
       setError(null);
       
       const response = await fetch(
-        `${TMDB_BASE_URL}/person/popular?api_key=${TMDB_API_KEY}&language=en-US&page=${pageNum}`
+        `${TMDB_BASE_URL}/person/popular?api_key=${TMDB_API_KEY}&language=${TMDB_LANG}&page=${pageNum}`
       );
 
       if (!response.ok) {
@@ -50,7 +53,7 @@ const PopularPeople: React.FC = () => {
       setPeople(data.results);
       setTotalPages(data.total_pages);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      setError(err instanceof Error ? err.message : t('An error occurred'));
     } finally {
       setLoading(false);
     }
@@ -63,10 +66,10 @@ const PopularPeople: React.FC = () => {
 
   if (loading && page === 1) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-[70vh] flex items-center justify-center">
         <div className="text-center space-y-4">
-          <Loader2 className="w-12 h-12 animate-spin text-purple-500 mx-auto" />
-          <p className="text-gray-400">Loading popular people...</p>
+          <Loader2 className="w-12 h-12 animate-spin text-red-500 mx-auto" />
+          <p className="text-gray-400">{t('Loading popular people...')}</p>
         </div>
       </div>
     );
@@ -74,15 +77,15 @@ const PopularPeople: React.FC = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-[70vh] flex items-center justify-center">
         <div className="text-center space-y-4">
           <AlertCircle className="w-12 h-12 text-red-500 mx-auto" />
           <p className="text-red-400">{error}</p>
           <button
             onClick={() => fetchPopularPeople(page)}
-            className="px-6 py-2 bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors"
+            className="px-6 py-2 bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
           >
-            Try Again
+            {t('Try Again')}
           </button>
         </div>
       </div>
@@ -90,7 +93,7 @@ const PopularPeople: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen py-8">
+    <div className="min-h-[70vh] py-8">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
@@ -98,15 +101,15 @@ const PopularPeople: React.FC = () => {
         className="mb-8"
       >
         <div className="flex items-center gap-4 mb-4">
-          <div className="p-3 rounded-xl bg-gradient-to-br from-purple-600 to-pink-600 shadow-lg shadow-purple-500/30">
+          <div className="p-3 rounded-xl bg-red-600 ">
             <Users className="w-8 h-8 text-white" />
           </div>
           <div>
-            <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-purple-400 via-pink-400 to-purple-400 bg-clip-text text-transparent">
-              Popular People
+            <h1 className="text-4xl md:text-5xl font-display text-gray-900 dark:text-white ">
+              {t('Popular People')}
             </h1>
             <p className="text-gray-400 mt-2">
-              Discover the most popular actors, actresses, and filmmakers
+              {t('Discover the most popular actors, actresses, and filmmakers')}
             </p>
           </div>
         </div>
@@ -185,7 +188,7 @@ const PopularPeople: React.FC = () => {
 
           {/* Page Counter */}
           <p className="text-sm text-gray-400">
-            Page {page} of {totalPages}
+            {t('Page')} {page} {t('of')} {totalPages}
           </p>
         </motion.div>
       )}

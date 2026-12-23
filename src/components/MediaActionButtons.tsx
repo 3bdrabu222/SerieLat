@@ -77,7 +77,7 @@ export function MediaActionButtons({
         <AddToWatchLaterButton
           itemId={id}
           title={title}
-          poster={poster}
+          poster={poster ?? ''}
           mediaType={mediaType}
           overview={overview}
           rating={rating}

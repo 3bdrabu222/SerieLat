@@ -1,166 +1,183 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Tv, Film, ArrowRight } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Check, Info, Pause, Play, Star } from 'lucide-react';
+import { image, mediaPath, MediaItem, tmdb, tmdbList, yearOf } from '../lib/tmdb';
+import { progressStore, recentStore, setWatched, showStats } from '../lib/store';
+import { useAsync, useTitle } from '../lib/hooks';
+import { isArabic, t } from '../lib/i18n';
+import { cn } from '../lib/utils';
+import { moods } from '../lib/moods';
+import { useTrailer } from '../components/Trailer';
+import { ErrorNote, PosterRail, Rail } from '../components/ui';
+
+const SLIDE_MS = 9000;
+
+async function loadSlides(): Promise<MediaItem[]> {
+  const items = (await tmdbList('/trending/all/week')).filter(i => i.backdrop).slice(0, 5);
+  // Arabic synopses are sometimes missing; an English one beats an empty hero.
+  return Promise.all(items.map(async item =>
+    item.overview ? item : { ...item, overview: (await tmdb(`/${item.type}/${item.id}`, { language: 'en-US' })).overview ?? '' }));
+}
+
+function Hero() {
+  const { data: slides, error, retry } = useAsync(loadSlides, []);
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const openTrailer = useTrailer();
+
+  useEffect(() => {
+    if (!slides || paused) return;
+    const timer = setTimeout(() => setIndex((index + 1) % slides.length), SLIDE_MS);
+    return () => clearTimeout(timer);
+  }, [index, paused, slides]);
+
+  if (error) return <ErrorNote onRetry={retry} />;
+  const current = slides?.[index];
+
+  return (
+    <section aria-label={t('Trending This Week')} className="full-bleed under-header relative isolate h-[min(88svh,820px)] min-h-[560px] overflow-hidden bg-gray-950 text-white">
+      {slides?.map((slide, i) => (
+        Math.abs(i - index) <= 1 || i === (index + 1) % slides.length ? (
+          <picture key={slide.id}>
+            {slide.poster && <source media="(max-width: 640px)" srcSet={image(slide.poster, 'w780')} />}
+            <img src={image(slide.backdrop, 'original')} alt="" className={cn('absolute inset-0 -z-10 h-full w-full object-cover object-top transition-opacity duration-1000', i === index ? 'opacity-100' : 'opacity-0')} />
+          </picture>
+        ) : null
+      ))}
+      <div className="scrim-side absolute inset-0 -z-10 max-sm:hidden" />
+      <div className="absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-gray-950/80 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 -z-10 h-4/5 bg-gradient-to-t from-gray-950 via-gray-950/60 to-transparent sm:h-1/2 sm:via-gray-950/40" />
+
+      <div className="container mx-auto flex h-full flex-col justify-end gap-8 !px-4 pb-8 sm:!px-6 lg:!px-8">
+        {current && (
+          <div key={current.id} className="max-w-2xl">
+            <h1 className="line-clamp-3 font-display text-5xl leading-[1.05] sm:text-7xl">{current.title}</h1>
+            <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-gray-200">
+              {current.rating > 0 && <span className="flex items-center gap-1.5 font-semibold text-white"><Star className="h-4 w-4 fill-yellow-500 text-yellow-500" />{current.rating.toFixed(1)}</span>}
+              <span>{yearOf(current.date)}</span>
+              <span>{current.type === 'movie' ? t('Movie') : t('TV Show')}</span>
+            </p>
+            <p className="mt-4 line-clamp-3 max-w-xl text-lg leading-relaxed text-gray-200" dir="auto">{current.overview}</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button onClick={() => { setPaused(true); openTrailer({ title: current.title, media: current }); }} className="btn-primary"><Play className="h-5 w-5 fill-current" />{t('Watch Trailer')}</button>
+              <Link to={mediaPath(current)} className="btn-glass"><Info className="h-5 w-5" />{t('Details')}</Link>
+            </div>
+          </div>
+        )}
+        <div className="flex items-end gap-3">
+          <button onClick={() => setPaused(!paused)} aria-label={paused ? t('Play slideshow') : t('Pause slideshow')} className="flex h-11 w-8 shrink-0 items-center justify-center rounded-md text-white/80 hover:text-white">
+            {paused ? <Play className="h-4 w-4 fill-current" /> : <Pause className="h-4 w-4 fill-current" />}
+          </button>
+          {slides?.map((slide, i) => (
+            <button key={slide.id} onClick={() => setIndex(i)} aria-current={i === index} aria-label={slide.title} className={cn('group min-w-0 flex-1 text-start sm:max-w-52', i !== index && 'text-white/70 hover:text-white')}>
+              <span className="mb-2 hidden truncate text-sm font-medium sm:block">{slide.title}</span>
+              <span className="block py-2">
+                <span className="block h-1 overflow-hidden rounded-full bg-white/25">
+                  {i === index && (
+                    <span key={`${index}-${paused}`} className="block h-full bg-red-500 ltr:origin-left rtl:origin-right" style={paused ? undefined : { animation: `slide-progress ${SLIDE_MS}ms linear` }} />
+                  )}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ContinueWatching() {
+  const progress = progressStore.use();
+  const shows = Object.values(progress)
+    .map(show => ({ show, ...showStats(show) }))
+    .filter(s => s.next)
+    .sort((a, b) => b.show.updatedAt - a.show.updatedAt)
+    .slice(0, 12);
+  if (!shows.length) return null;
+  return (
+    <Rail title={t('Continue watching')} to="/my-shows">
+      {shows.map(({ show, next, percent }) => (
+        <article key={show.id} className="w-64 shrink-0 snap-start sm:w-72">
+          <Link to={`/series/${show.id}`} className="block rounded-md">
+            <div className="relative aspect-video overflow-hidden rounded-md bg-gray-200 dark:bg-gray-800">
+              {show.backdrop && <img src={image(show.backdrop, 'w780')} alt="" loading="lazy" className="h-full w-full object-cover" />}
+              <div className="absolute inset-x-0 bottom-0 h-1.5 bg-black/60"><div className="h-full bg-red-500" style={{ width: `${percent}%` }} /></div>
+            </div>
+          </Link>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h3 className="truncate text-sm font-semibold">{show.title}</h3>
+              <p className="muted text-xs">{t('Next: season {s}, episode {e}', { s: next!.season, e: next!.episode })}</p>
+            </div>
+            <button onClick={() => setWatched(show, next!.season, [next!.episode], true)} aria-label={t('Mark episode as watched')} title={t('Mark episode as watched')} className="chip w-10 shrink-0 justify-center px-0"><Check className="h-4 w-4" /></button>
+          </div>
+        </article>
+      ))}
+    </Rail>
+  );
+}
+
+function MoodStrip() {
+  return (
+    <section className="flex flex-col gap-6 border-y border-gray-200 py-8 dark:border-gray-800 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <h2 className="font-display text-3xl sm:text-4xl">{t("What's your mood tonight?")}</h2>
+        <p className="muted mt-1">{t("Choose one and we'll pick a single title for you.")}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {moods.map(({ id, label, icon: Icon }) => (
+          <Link key={id} to={`/tonight?mood=${id}`} className="chip h-12 text-base"><Icon className="h-5 w-5 text-red-600 dark:text-red-400" />{label}</Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function QuizBanner() {
+  return (
+    <Link to="/guess" className="group flex flex-wrap items-center justify-between gap-6 rounded-lg bg-red-600 p-6 text-white transition-colors hover:bg-red-700 sm:p-10">
+      <div>
+        <h2 className="font-display text-3xl sm:text-4xl">{t('Can you name the film from one blurred frame?')}</h2>
+        <p className="mt-1 text-white/90">{t('Ten frames. The faster you answer, the more you score.')}</p>
+      </div>
+      <span className="btn bg-white text-gray-900">{t('Start playing')}</span>
+    </Link>
+  );
+}
 
 export function Home() {
+  useTitle();
+  const recent = recentStore.use();
+  // Fixed for the visit, so the row does not reshuffle while browsing.
+  const [seed] = useState(recent[0]);
+
+  const arabicRow = (
+    <PosterRail
+      title={t('Arabic cinema')}
+      to="/discover/movies?lang=ar"
+      load={() => tmdbList('/discover/movie', { with_original_language: 'ar', sort_by: 'popularity.desc', 'vote_count.gte': 5 }, 'movie')}
+    />
+  );
+
   return (
-    <div className="min-h-[70vh] sm:min-h-[80vh] flex items-center justify-center px-3 sm:px-4 md:px-6">
-      <div className="max-w-7xl w-full">
-        {/* Header */}
-        <motion.div 
-          className="text-center mb-8 sm:mb-12 md:mb-16"
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-        >
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold mb-4 sm:mb-6 bg-gradient-to-r from-red-500 via-purple-500 to-blue-500 bg-clip-text text-transparent leading-tight">
-            Welcome to SerieLat
-          </h1>
-          <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-gray-600 dark:text-gray-400 px-4">
-            Your gateway to unlimited entertainment
-          </p>
-        </motion.div>
-
-        {/* Gateway Cards */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 md:gap-10 lg:gap-12">
-          {/* TV Shows Card */}
-          <motion.div
-            initial={{ opacity: 0, x: -50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-          >
-            <Link to="/discover/tv" className="group block">
-              <div className="relative h-[350px] sm:h-[400px] md:h-[450px] lg:h-[500px] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl transition-all duration-500 hover:scale-105 hover:shadow-[0_0_50px_rgba(59,130,246,0.5)]">
-                {/* Background Image */}
-                <div 
-                  className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
-                  style={{
-                    backgroundImage: 'url(https://images.unsplash.com/photo-1522869635100-9f4c5e86aa37?w=800&q=80)',
-                  }}
-                />
-                
-                {/* Gradient Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-transparent" />
-                
-                {/* Neon Glow Effect */}
-                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 via-purple-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                
-                {/* Content */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center">
-                  <motion.div
-                    className="mb-6"
-                    whileHover={{ scale: 1.1, rotate: 5 }}
-                    transition={{ type: "spring", stiffness: 300 }}
-                  >
-                    <Tv className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 text-blue-400 drop-shadow-[0_0_20px_rgba(59,130,246,0.8)]" />
-                  </motion.div>
-                  
-                  <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-3 sm:mb-4 drop-shadow-lg">
-                    TV Shows
-                  </h2>
-                  
-                  <p className="text-sm sm:text-base md:text-lg lg:text-xl text-gray-200 mb-6 sm:mb-8 max-w-md px-4">
-                    Discover thousands of TV series from around the world
-                  </p>
-                  
-                  <motion.button
-                    className="flex items-center gap-2 sm:gap-3 px-5 sm:px-6 md:px-8 py-2.5 sm:py-3 md:py-4 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white text-sm sm:text-base font-semibold rounded-full shadow-lg transition-all duration-300 group-hover:shadow-[0_0_30px_rgba(59,130,246,0.6)]"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                  >
-                    <span>Explore TV Shows</span>
-                    <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-2" />
-                  </motion.button>
-                </div>
-                
-                {/* Animated Border */}
-                <div className="absolute inset-0 rounded-3xl border-2 border-blue-500/0 group-hover:border-blue-500/50 transition-all duration-500" />
-              </div>
-            </Link>
-          </motion.div>
-
-          {/* Movies Card */}
-          <motion.div
-            initial={{ opacity: 0, x: 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-          >
-            <Link to="/discover/movies" className="group block">
-              <div className="relative h-[350px] sm:h-[400px] md:h-[450px] lg:h-[500px] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl transition-all duration-500 hover:scale-105 hover:shadow-[0_0_50px_rgba(239,68,68,0.5)]">
-                {/* Background Image */}
-                <div 
-                  className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
-                  style={{
-                    backgroundImage: 'url(https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=800&q=80)',
-                  }}
-                />
-                
-                {/* Gradient Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-transparent" />
-                
-                {/* Neon Glow Effect */}
-                <div className="absolute inset-0 bg-gradient-to-br from-red-500/20 via-orange-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                
-                {/* Content */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center">
-                  <motion.div
-                    className="mb-6"
-                    whileHover={{ scale: 1.1, rotate: -5 }}
-                    transition={{ type: "spring", stiffness: 300 }}
-                  >
-                    <Film className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 text-red-400 drop-shadow-[0_0_20px_rgba(239,68,68,0.8)]" />
-                  </motion.div>
-                  
-                  <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-3 sm:mb-4 drop-shadow-lg">
-                    Movies
-                  </h2>
-                  
-                  <p className="text-sm sm:text-base md:text-lg lg:text-xl text-gray-200 mb-6 sm:mb-8 max-w-md px-4">
-                    Explore the latest and greatest movies from around the world
-                  </p>
-                  
-                  <motion.button
-                    className="flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-semibold rounded-full shadow-lg transition-all duration-300 group-hover:shadow-[0_0_30px_rgba(239,68,68,0.6)]"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                  >
-                    <span>Explore Movies</span>
-                    <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-2" />
-                  </motion.button>
-                </div>
-                
-                {/* Animated Border */}
-                <div className="absolute inset-0 rounded-3xl border-2 border-red-500/0 group-hover:border-red-500/50 transition-all duration-500" />
-              </div>
-            </Link>
-          </motion.div>
-        </div>
-
-        {/* Bottom Stats */}
-        <motion.div 
-          className="mt-8 sm:mt-12 md:mt-16 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 md:gap-6 text-center"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.6 }}
-        >
-          <div className="p-4 sm:p-5 md:p-6 bg-white/5 dark:bg-white/5 backdrop-blur-sm rounded-xl sm:rounded-2xl border border-white/10">
-            <div className="text-2xl sm:text-3xl font-bold text-blue-400 mb-1 sm:mb-2">10K+</div>
-            <div className="text-xs sm:text-sm text-gray-400">TV Shows</div>
-          </div>
-          <div className="p-4 sm:p-5 md:p-6 bg-white/5 dark:bg-white/5 backdrop-blur-sm rounded-xl sm:rounded-2xl border border-white/10">
-            <div className="text-2xl sm:text-3xl font-bold text-red-400 mb-1 sm:mb-2">50K+</div>
-            <div className="text-xs sm:text-sm text-gray-400">Movies</div>
-          </div>
-          <div className="p-4 sm:p-5 md:p-6 bg-white/5 dark:bg-white/5 backdrop-blur-sm rounded-xl sm:rounded-2xl border border-white/10">
-            <div className="text-2xl sm:text-3xl font-bold text-purple-400 mb-1 sm:mb-2">HD</div>
-            <div className="text-xs sm:text-sm text-gray-400">Quality</div>
-          </div>
-          <div className="p-4 sm:p-5 md:p-6 bg-white/5 dark:bg-white/5 backdrop-blur-sm rounded-xl sm:rounded-2xl border border-white/10">
-            <div className="text-2xl sm:text-3xl font-bold text-green-400 mb-1 sm:mb-2">24/7</div>
-            <div className="text-xs sm:text-sm text-gray-400">Available</div>
-          </div>
-        </motion.div>
-      </div>
+    <div className="space-y-14">
+      <Hero />
+      <ContinueWatching />
+      <PosterRail title={t('Top 10 this week')} to="/trending" ranked load={async () => (await tmdbList('/trending/all/week')).slice(0, 10)} />
+      <MoodStrip />
+      {isArabic && arabicRow}
+      {seed && (
+        <PosterRail
+          title={t('Because you viewed {title}', { title: seed.title })}
+          load={() => tmdbList(`/${seed.type}/${seed.id}/recommendations`, {}, seed.type)}
+          deps={[seed.id]}
+        />
+      )}
+      <PosterRail title={t('In cinemas now')} to="/top-box-office" load={() => tmdbList('/movie/now_playing', {}, 'movie')} />
+      <PosterRail title={t('Popular shows')} to="/discover/tv" load={() => tmdbList('/discover/tv', { sort_by: 'popularity.desc', 'vote_count.gte': 200, without_genres: '10767,10763,10764' }, 'tv')} />
+      <QuizBanner />
+      <PosterRail title={t('Highest rated films')} to="/best-movies" load={() => tmdbList('/movie/top_rated', {}, 'movie')} />
+      {!isArabic && arabicRow}
     </div>
   );
 }

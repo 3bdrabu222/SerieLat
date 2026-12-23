@@ -1,3 +1,6 @@
+import { useTitle } from '../lib/hooks';
+import { t } from '../lib/i18n';
+import { API_URL } from '../api/axiosClient';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, Star, Calendar, Users, Film, Tv } from 'lucide-react';
@@ -14,9 +17,10 @@ interface FavoritePerson {
 }
 
 export const Favorites = () => {
+  useTitle(t('My Favorites'));
   const { favorites, loading } = useFavorites();
   const [favoritePeople, setFavoritePeople] = useState<FavoritePerson[]>([]);
-  const [peopleLoading, setPeopleLoading] = useState(true);
+  const [, setPeopleLoading] = useState(true);
 
   // Separate movies and TV shows
   const movies = favorites.filter(fav => fav.movieType === 'movie');
@@ -34,7 +38,7 @@ export const Favorites = () => {
         return;
       }
 
-      const response = await fetch('http://localhost:5000/api/favorites/people', {
+      const response = await fetch(`${API_URL}/favorites/people`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -53,7 +57,7 @@ export const Favorites = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-[70vh] flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600"></div>
       </div>
     );
@@ -64,16 +68,16 @@ export const Favorites = () => {
       <div className="min-h-[60vh] flex flex-col items-center justify-center">
         <Heart size={64} className="text-gray-400 dark:text-gray-600 mb-4" />
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-          No Favorites Yet
+          {t('No Favorites Yet')}
         </h2>
         <p className="text-gray-600 dark:text-gray-400 mb-6 text-center max-w-md">
-          Start adding your favorite movies, TV series, and people to keep track of what you love!
+          {t('Start adding your favorite movies, TV series, and people to keep track of what you love!')}
         </p>
         <Link
           to="/"
           className="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors duration-300"
         >
-          Browse Content
+          {t('Browse Content')}
         </Link>
       </div>
     );
@@ -86,10 +90,10 @@ export const Favorites = () => {
         <Heart size={32} className="text-red-600 fill-current" />
         <div>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-            My Favorites
+            {t('My Favorites')}
           </h1>
           <p className="text-gray-600 dark:text-gray-400 mt-1">
-            {movies.length + tvShows.length + favoritePeople.length} total favorites
+            {movies.length + tvShows.length + favoritePeople.length} {t('total favorites')}
           </p>
         </div>
       </div>
@@ -99,13 +103,13 @@ export const Favorites = () => {
         <div className="space-y-6">
           {/* Movies Header */}
           <div className="flex items-center gap-3">
-            <Film size={28} className="text-blue-600" />
+            <Film size={28} className="text-red-600" />
             <div>
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                Favorite Movies
+                {t('Favorite Movies')}
               </h2>
               <p className="text-gray-600 dark:text-gray-400 mt-1">
-                {movies.length} {movies.length === 1 ? 'movie' : 'movies'}
+                {movies.length} {movies.length === 1 ? t('movie') : t('movies')}
               </p>
             </div>
           </div>
@@ -115,7 +119,7 @@ export const Favorites = () => {
             {movies.map((favorite) => (
               <div
                 key={favorite.id}
-                className="group relative bg-white dark:bg-gray-800 rounded-lg overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2"
+                className="group relative bg-white dark:bg-gray-800 rounded-lg overflow-hidden transition-all duration-300 transform hover:-translate-y-2"
               >
                 <Link to={`/movie/${favorite.movieId}`} className="block">
                   {/* Poster */}
@@ -134,7 +138,7 @@ export const Favorites = () => {
                     )}
 
                     {/* Favorite Button Overlay */}
-                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <div className="absolute top-2 end-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                       <AddToFavoriteButton
                         movieId={favorite.movieId}
                         movieTitle={favorite.movieTitle}
@@ -149,7 +153,7 @@ export const Favorites = () => {
 
                     {/* Rating Badge */}
                     {favorite.movieRating && (
-                      <div className="absolute top-2 left-2 bg-black/80 backdrop-blur-sm px-2 py-1 rounded-lg flex items-center gap-1">
+                      <div className="absolute top-2 start-2 bg-black/80 backdrop-blur-sm px-2 py-1 rounded-lg flex items-center gap-1">
                         <Star size={14} className="text-yellow-400 fill-current" />
                         <span className="text-white text-sm font-semibold">
                           {favorite.movieRating.toFixed(1)}
@@ -185,10 +189,10 @@ export const Favorites = () => {
             <Tv size={28} className="text-red-600" />
             <div>
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                Favorite TV Shows
+                {t('Favorite TV Shows')}
               </h2>
               <p className="text-gray-600 dark:text-gray-400 mt-1">
-                {tvShows.length} {tvShows.length === 1 ? 'show' : 'shows'}
+                {tvShows.length} {tvShows.length === 1 ? t('show') : t('shows')}
               </p>
             </div>
           </div>
@@ -198,7 +202,7 @@ export const Favorites = () => {
             {tvShows.map((favorite) => (
             <div
               key={favorite.id}
-              className="group relative bg-white dark:bg-gray-800 rounded-lg overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2"
+              className="group relative bg-white dark:bg-gray-800 rounded-lg overflow-hidden transition-all duration-300 transform hover:-translate-y-2"
             >
               <Link to={`/series/${favorite.movieId}`} className="block">
                 {/* Poster */}
@@ -217,7 +221,7 @@ export const Favorites = () => {
                   )}
 
                   {/* Favorite Button Overlay */}
-                  <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                  <div className="absolute top-2 end-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                     <AddToFavoriteButton
                       movieId={favorite.movieId}
                       movieTitle={favorite.movieTitle}
@@ -232,7 +236,7 @@ export const Favorites = () => {
 
                   {/* Rating Badge */}
                   {favorite.movieRating && (
-                    <div className="absolute top-2 left-2 bg-black/80 backdrop-blur-sm px-2 py-1 rounded-lg flex items-center gap-1">
+                    <div className="absolute top-2 start-2 bg-black/80 backdrop-blur-sm px-2 py-1 rounded-lg flex items-center gap-1">
                       <Star size={14} className="text-yellow-400 fill-current" />
                       <span className="text-white text-sm font-semibold">
                         {favorite.movieRating.toFixed(1)}
@@ -265,13 +269,13 @@ export const Favorites = () => {
         <div className="space-y-6">
           {/* People Header */}
           <div className="flex items-center gap-3">
-            <Users size={28} className="text-purple-600" />
+            <Users size={28} className="text-red-600" />
             <div>
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                Favorite People
+                {t('Favorite People')}
               </h2>
               <p className="text-gray-600 dark:text-gray-400 mt-1">
-                {favoritePeople.length} {favoritePeople.length === 1 ? 'person' : 'people'}
+                {favoritePeople.length} {favoritePeople.length === 1 ? t('person') : t('people')}
               </p>
             </div>
           </div>
@@ -281,7 +285,7 @@ export const Favorites = () => {
             {favoritePeople.map((person) => (
               <div
                 key={person.id}
-                className="group relative bg-white dark:bg-gray-800 rounded-lg overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2"
+                className="group relative bg-white dark:bg-gray-800 rounded-lg overflow-hidden transition-all duration-300 transform hover:-translate-y-2"
               >
                 <Link to={`/person/${person.id}`} className="block">
                   {/* Profile Image */}
@@ -300,7 +304,7 @@ export const Favorites = () => {
                     )}
 
                     {/* Favorite Button Overlay */}
-                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
+                    <div className="absolute top-2 end-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
                       <FavoritePersonButton
                         person={person}
                         variant="icon"

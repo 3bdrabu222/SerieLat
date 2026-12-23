@@ -1,3 +1,6 @@
+import { useTitle } from '../lib/hooks';
+import { t, setLanguage } from '../lib/i18n';
+import { API_URL } from '../api/axiosClient';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -10,7 +13,6 @@ import {
   Mail,
   Lock,
   Trash2,
-  LogOut,
   Camera,
   Eye,
   EyeOff,
@@ -19,7 +21,6 @@ import {
   Sun,
   Moon,
   Check,
-  X,
   AlertTriangle,
   Settings as SettingsIcon,
   Info,
@@ -47,6 +48,7 @@ interface Device {
 }
 
 export function Settings() {
+  useTitle(t('Settings'));
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   
@@ -73,7 +75,7 @@ export function Settings() {
   
   // Theme Settings
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>(
-    (localStorage.getItem('theme') as 'light' | 'dark' | 'system') || 'system'
+    (localStorage.getItem('theme') as 'light' | 'dark' | 'system') || 'dark'
   );
   
   // Notification Settings
@@ -101,23 +103,19 @@ export function Settings() {
     localStorage.getItem('publicProfile') !== 'false'
   );
   
-  // Language Settings
-  const [language, setLanguage] = useState(
-    localStorage.getItem('language') || 'en'
-  );
   
   // Session Management
   const [devices] = useState<Device[]>([
     {
       id: '1',
-      name: 'Windows PC',
+      name: t('Windows PC'),
       location: 'New York, USA',
       lastActive: 'Active now',
       current: true
     },
     {
       id: '2',
-      name: 'iPhone 13',
+      name: t('iPhone 13'),
       location: 'New York, USA',
       lastActive: '2 hours ago',
       current: false
@@ -151,7 +149,6 @@ export function Settings() {
     localStorage.setItem('twoFactorAuth', twoFactorAuth.toString());
     localStorage.setItem('showActivity', showActivity.toString());
     localStorage.setItem('publicProfile', publicProfile.toString());
-    localStorage.setItem('language', language);
     
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000));
@@ -163,18 +160,18 @@ export function Settings() {
 
   const handlePasswordChange = async () => {
     if (newPassword !== confirmPassword) {
-      alert('Passwords do not match!');
+      alert(t('Passwords do not match!'));
       return;
     }
     
     if (newPassword.length < 6) {
-      alert('Password must be at least 6 characters!');
+      alert(t('Password must be at least 6 characters!'));
       return;
     }
 
     try {
       const token = localStorage.getItem('accessToken');
-      const response = await fetch('http://localhost:5000/api/user/change-password', {
+      const response = await fetch(`${API_URL}/user/change-password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -185,39 +182,39 @@ export function Settings() {
 
       if (response.status === 401) {
         // Token expired - logout and redirect to login
-        alert('Your session has expired. Please login again.');
+        alert(t('Your session has expired. Please login again.'));
         await logout();
         navigate('/login');
         return;
       }
 
       if (response.ok) {
-        alert('Password changed successfully!');
+        alert(t('Password changed successfully!'));
         setShowPasswordModal(false);
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
       } else {
         const data = await response.json();
-        alert(data.message || 'Failed to change password');
+        alert(data.message || t('Failed to change password'));
       }
     } catch (error) {
       console.error('Error:', error);
-      alert('An error occurred');
+      alert(t('An error occurred'));
     }
   };
 
   const handleDeleteAccount = async () => {
     try {
       const token = localStorage.getItem('accessToken');
-      const response = await fetch('http://localhost:5000/api/user/delete-account', {
+      const response = await fetch(`${API_URL}/user/delete-account`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
       if (response.status === 401) {
         // Token expired - logout and redirect to login
-        alert('Your session has expired. Please login again.');
+        alert(t('Your session has expired. Please login again.'));
         await logout();
         navigate('/login');
         return;
@@ -228,11 +225,11 @@ export function Settings() {
         navigate('/');
       } else {
         const data = await response.json();
-        alert(data.message || 'Failed to delete account');
+        alert(data.message || t('Failed to delete account'));
       }
     } catch (error) {
       console.error('Error:', error);
-      alert('An error occurred');
+      alert(t('An error occurred'));
     }
   };
 
@@ -250,21 +247,21 @@ export function Settings() {
   const handleClearHistory = () => {
     if (window.confirm('Are you sure you want to clear your browsing history?')) {
       localStorage.removeItem('searchHistory');
-      alert('History cleared successfully!');
+      alert(t('History cleared successfully!'));
     }
   };
 
   const tabs = [
-    { id: 'profile', label: 'Profile', icon: User },
-    { id: 'notifications', label: 'Notifications', icon: Bell },
-    { id: 'privacy', label: 'Privacy & Security', icon: Shield },
-    { id: 'appearance', label: 'Appearance', icon: Palette },
-    { id: 'language', label: 'Language', icon: Globe },
-    { id: 'about', label: 'About Us', icon: Info }
+    { id: 'profile', label: t('Profile'), icon: User },
+    { id: 'notifications', label: t('Notifications'), icon: Bell },
+    { id: 'privacy', label: t('Privacy & Security'), icon: Shield },
+    { id: 'appearance', label: t('Appearance'), icon: Palette },
+    { id: 'language', label: t('Language'), icon: Globe },
+    { id: 'about', label: t('About Us'), icon: Info }
   ];
 
   return (
-    <div className="min-h-screen py-8">
+    <div className="min-h-[70vh] py-8">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
@@ -272,15 +269,15 @@ export function Settings() {
         className="mb-8"
       >
         <div className="flex items-center gap-4">
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 shadow-2xl shadow-purple-500/30">
+          <div className="p-4 rounded-2xl bg-red-600 ">
             <SettingsIcon className="w-8 h-8 text-white" />
           </div>
           <div>
-            <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-              Settings
+            <h1 className="text-4xl md:text-5xl font-display text-gray-900 dark:text-white ">
+              {t('Settings')}
             </h1>
             <p className="text-gray-500 dark:text-gray-400 mt-1">
-              Manage your account preferences
+              {t('Manage your account preferences')}
             </p>
           </div>
         </div>
@@ -293,7 +290,7 @@ export function Settings() {
           animate={{ opacity: 1, x: 0 }}
           className="lg:col-span-1"
         >
-          <div className="bg-white/50 dark:bg-gray-800/50 backdrop-blur-xl rounded-2xl p-2 shadow-xl border border-gray-200/50 dark:border-gray-700/50 sticky top-24">
+          <div className="bg-white/50 dark:bg-gray-800/50 backdrop-blur-xl rounded-2xl p-2 border border-gray-200/50 dark:border-gray-700/50 sticky top-24">
             <nav className="space-y-1">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
@@ -304,7 +301,7 @@ export function Settings() {
                     onClick={() => setActiveTab(tab.id as SettingsTab)}
                     className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 ${
                       isActive
-                        ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white shadow-lg shadow-blue-500/30'
+                        ? 'bg-red-600 text-white '
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50'
                     }`}
                   >
@@ -326,20 +323,20 @@ export function Settings() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3 }}
-              className="bg-white/50 dark:bg-gray-800/50 backdrop-blur-xl rounded-2xl p-6 md:p-8 shadow-xl border border-gray-200/50 dark:border-gray-700/50"
+              className="bg-white/50 dark:bg-gray-800/50 backdrop-blur-xl rounded-2xl p-6 md:p-8 border border-gray-200/50 dark:border-gray-700/50"
             >
               {/* Profile Tab */}
               {activeTab === 'profile' && (
                 <div className="space-y-8">
                   <div>
                     <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-                      Profile Settings
+                      {t('Profile Settings')}
                     </h2>
                     
                     {/* Avatar Upload */}
                     <div className="flex items-center gap-6 mb-8">
                       <div className="relative group">
-                        <div className="w-24 h-24 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white text-3xl font-bold overflow-hidden">
+                        <div className="w-24 h-24 rounded-full bg-red-600 flex items-center justify-center text-white text-3xl font-bold overflow-hidden">
                           {avatar ? (
                             <img src={avatar} alt="Avatar" className="w-full h-full object-cover" />
                           ) : (
@@ -358,10 +355,10 @@ export function Settings() {
                       </div>
                       <div>
                         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                          Profile Picture
+                          {t('Profile Picture')}
                         </h3>
                         <p className="text-sm text-gray-500 dark:text-gray-400">
-                          Click to upload a new avatar
+                          {t('Click to upload a new avatar')}
                         </p>
                       </div>
                     </div>
@@ -370,24 +367,24 @@ export function Settings() {
                     <div className="space-y-4">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                          Full Name
+                          {t('Full Name')}
                         </label>
                         <input
                           type="text"
                           value={name}
                           onChange={(e) => setName(e.target.value)}
-                          className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900 dark:text-white"
+                          className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all text-gray-900 dark:text-white"
                         />
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                          Email Address
+                          {t('Email Address')}
                         </label>
                         <input
                           type="email"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
-                          className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900 dark:text-white"
+                          className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all text-gray-900 dark:text-white"
                         />
                       </div>
                     </div>
@@ -396,18 +393,18 @@ export function Settings() {
                     <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700 space-y-4">
                       <button
                         onClick={() => setShowPasswordModal(true)}
-                        className="flex items-center gap-2 px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-medium transition-all shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40"
+                        className="flex items-center gap-2 px-6 py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium transition-all "
                       >
                         <Lock className="w-4 h-4" />
-                        Change Password
+                        {t('Change Password')}
                       </button>
                       
                       <button
                         onClick={() => setShowDeleteModal(true)}
-                        className="flex items-center gap-2 px-6 py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium transition-all shadow-lg shadow-red-500/30 hover:shadow-xl hover:shadow-red-500/40"
+                        className="flex items-center gap-2 px-6 py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium transition-all "
                       >
                         <Trash2 className="w-4 h-4" />
-                        Delete Account
+                        {t('Delete Account')}
                       </button>
                     </div>
                   </div>
@@ -418,38 +415,38 @@ export function Settings() {
               {activeTab === 'notifications' && (
                 <div className="space-y-6">
                   <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-                    Notification Preferences
+                    {t('Notification Preferences')}
                   </h2>
                   
                   <div className="space-y-4">
                     <ToggleCard
                       icon={Mail}
-                      title="Email Notifications"
-                      description="Receive updates via email"
+                      title={t('Email Notifications')}
+                      description={t('Receive updates via email')}
                       checked={emailNotifications}
                       onChange={setEmailNotifications}
                     />
                     
                     <ToggleCard
                       icon={Bell}
-                      title="Push Notifications"
-                      description="Receive push notifications in browser"
+                      title={t('Push Notifications')}
+                      description={t('Receive push notifications in browser')}
                       checked={pushNotifications}
                       onChange={setPushNotifications}
                     />
                     
                     <ToggleCard
                       icon={Smartphone}
-                      title="New Releases"
-                      description="Get notified about new movies and shows"
+                      title={t('New Releases')}
+                      description={t('Get notified about new movies and shows')}
                       checked={newReleases}
                       onChange={setNewReleases}
                     />
                     
                     <ToggleCard
                       icon={Monitor}
-                      title="Recommendations"
-                      description="Receive personalized recommendations"
+                      title={t('Recommendations')}
+                      description={t('Receive personalized recommendations')}
                       checked={recommendations}
                       onChange={setRecommendations}
                     />
@@ -461,30 +458,30 @@ export function Settings() {
               {activeTab === 'privacy' && (
                 <div className="space-y-6">
                   <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-                    Privacy & Security
+                    {t('Privacy & Security')}
                   </h2>
                   
                   <div className="space-y-4">
                     <ToggleCard
                       icon={Shield}
-                      title="Two-Factor Authentication"
-                      description="Add an extra layer of security"
+                      title={t('Two-Factor Authentication')}
+                      description={t('Add an extra layer of security')}
                       checked={twoFactorAuth}
                       onChange={setTwoFactorAuth}
                     />
                     
                     <ToggleCard
                       icon={Eye}
-                      title="Show Activity"
-                      description="Let others see your watch activity"
+                      title={t('Show Activity')}
+                      description={t('Let others see your watch activity')}
                       checked={showActivity}
                       onChange={setShowActivity}
                     />
                     
                     <ToggleCard
                       icon={User}
-                      title="Public Profile"
-                      description="Make your profile visible to everyone"
+                      title={t('Public Profile')}
+                      description={t('Make your profile visible to everyone')}
                       checked={publicProfile}
                       onChange={setPublicProfile}
                     />
@@ -493,7 +490,7 @@ export function Settings() {
                   {/* Active Sessions */}
                   <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700">
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-                      Active Sessions
+                      {t('Active Sessions')}
                     </h3>
                     <div className="space-y-3">
                       {devices.map((device) => (
@@ -507,8 +504,8 @@ export function Settings() {
                               <p className="font-medium text-gray-900 dark:text-white">
                                 {device.name}
                                 {device.current && (
-                                  <span className="ml-2 text-xs bg-green-500 text-white px-2 py-0.5 rounded-full">
-                                    Current
+                                  <span className="ms-2 text-xs bg-green-500 text-white px-2 py-0.5 rounded-full">
+                                    {t('Current')}
                                   </span>
                                 )}
                               </p>
@@ -519,7 +516,7 @@ export function Settings() {
                           </div>
                           {!device.current && (
                             <button className="text-red-500 hover:text-red-600 text-sm font-medium">
-                              Revoke
+                              {t('Revoke')}
                             </button>
                           )}
                         </div>
@@ -534,7 +531,7 @@ export function Settings() {
                       className="flex items-center gap-2 px-6 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-xl font-medium transition-all"
                     >
                       <Trash2 className="w-4 h-4" />
-                      Clear Browsing History
+                      {t('Clear Browsing History')}
                     </button>
                   </div>
                 </div>
@@ -544,25 +541,25 @@ export function Settings() {
               {activeTab === 'appearance' && (
                 <div className="space-y-6">
                   <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-                    Appearance Settings
+                    {t('Appearance Settings')}
                   </h2>
                   
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <ThemeCard
                       icon={Sun}
-                      title="Light"
+                      title={t('Light')}
                       selected={theme === 'light'}
                       onClick={() => setTheme('light')}
                     />
                     <ThemeCard
                       icon={Moon}
-                      title="Dark"
+                      title={t('Dark')}
                       selected={theme === 'dark'}
                       onClick={() => setTheme('dark')}
                     />
                     <ThemeCard
                       icon={Monitor}
-                      title="System"
+                      title={t('System')}
                       selected={theme === 'system'}
                       onClick={() => setTheme('system')}
                     />
@@ -574,25 +571,20 @@ export function Settings() {
               {activeTab === 'language' && (
                 <div className="space-y-6">
                   <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-                    Language Settings
+                    {t('Language Settings')}
                   </h2>
                   
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                      Select Language
+                      {t('Select Language')}
                     </label>
                     <select
-                      value={language}
-                      onChange={(e) => setLanguage(e.target.value)}
-                      className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900 dark:text-white"
+                      value={document.documentElement.lang}
+                      onChange={(e) => setLanguage(e.target.value as 'ar' | 'en')}
+                      className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all text-gray-900 dark:text-white"
                     >
-                      <option value="en">English</option>
-                      <option value="es">Español</option>
-                      <option value="fr">Français</option>
-                      <option value="de">Deutsch</option>
                       <option value="ar">العربية</option>
-                      <option value="zh">中文</option>
-                      <option value="ja">日本語</option>
+                      <option value="en">English</option>
                     </select>
                   </div>
                 </div>
@@ -604,57 +596,57 @@ export function Settings() {
                   {/* Header Section */}
                   <div className="text-center">
                     <div className="flex items-center justify-center gap-3 mb-4">
-                      <div className="p-3 rounded-2xl bg-gradient-to-br from-red-500 to-red-600 shadow-lg">
+                      <div className="p-3 rounded-2xl bg-red-600 ">
                         <Info className="w-8 h-8 text-white" />
                       </div>
                     </div>
-                    <h2 className="text-3xl font-bold bg-gradient-to-r from-red-500 to-red-600 bg-clip-text text-transparent mb-2">
-                      SerieLat
+                    <h2 className="text-3xl font-display text-gray-900 dark:text-white mb-2">
+                      {t('SerieLat')}
                     </h2>
                     <p className="text-lg text-gray-600 dark:text-gray-400 italic">
-                      "Your Gateway to Movies & TV Magic"
+                      {t('"Your Gateway to Movies & TV Magic"')}
                     </p>
                     <p className="text-sm text-gray-500 dark:text-gray-500 mt-2">
-                      Founded December 1, 2024
+                      {t('Founded December 1, 2024')}
                     </p>
                   </div>
 
                   {/* Mission Statement */}
-                  <div className="p-6 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-xl border border-blue-200 dark:border-blue-800">
+                  <div className="p-6 bg-gray-100 dark:bg-gray-800 rounded-xl border border-red-200 dark:border-red-800">
                     <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-                      <Rocket className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                      Our Mission
+                      <Rocket className="w-5 h-5 text-red-600 dark:text-red-400" />
+                      {t('Our Mission')}
                     </h3>
                     <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-                      To provide users with a modern, fast, and intelligent platform for discovering movies, TV shows, and actors—powered by advanced search, AI assistance, and seamless user experience.
+                      {t('To provide users with a modern, fast, and intelligent platform for discovering movies, TV shows, and actors—powered by advanced search, AI assistance, and seamless user experience.')}
                     </p>
                   </div>
 
                   {/* Founder Section */}
                   <div className="p-6 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
                     <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                      <User className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-                      Founder & Team
+                      <User className="w-5 h-5 text-red-600 dark:text-red-400" />
+                      {t('Founder & Team')}
                     </h3>
                     <div className="space-y-3">
                       <p className="text-lg font-semibold text-gray-900 dark:text-white">
-                        Abdurabu Saleh Abdurabu Ali
+                        {t('Abdurabu Saleh Abdurabu Ali')}
                       </p>
                       <div className="flex flex-wrap gap-2">
-                        <span className="px-3 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-full text-sm font-medium">
-                          Founder & Lead Developer
+                        <span className="px-3 py-1 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded-full text-sm font-medium">
+                          {t('Founder & Lead Developer')}
                         </span>
-                        <span className="px-3 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full text-sm font-medium">
-                          UI/UX Designer
+                        <span className="px-3 py-1 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded-full text-sm font-medium">
+                          {t('UI/UX Designer')}
                         </span>
                         <span className="px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded-full text-sm font-medium">
-                          Backend Engineer
+                          {t('Backend Engineer')}
                         </span>
                         <span className="px-3 py-1 bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 rounded-full text-sm font-medium">
-                          API Integration Specialist
+                          {t('API Integration Specialist')}
                         </span>
-                        <span className="px-3 py-1 bg-pink-100 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300 rounded-full text-sm font-medium">
-                          AI Features Developer
+                        <span className="px-3 py-1 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded-full text-sm font-medium">
+                          {t('AI Features Developer')}
                         </span>
                       </div>
                     </div>
@@ -664,7 +656,7 @@ export function Settings() {
                   <div>
                     <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
                       <Heart className="w-5 h-5 text-red-600 dark:text-red-400" />
-                      Key Features
+                      {t('Key Features')}
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {[
@@ -681,7 +673,7 @@ export function Settings() {
                       ].map((feature, index) => (
                         <div key={index} className="flex items-start gap-2 p-3 bg-white dark:bg-gray-800 rounded-lg">
                           <Check className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                          <span className="text-sm text-gray-700 dark:text-gray-300">{feature}</span>
+                          <span className="text-sm text-gray-700 dark:text-gray-300">{t(feature)}</span>
                         </div>
                       ))}
                     </div>
@@ -690,41 +682,41 @@ export function Settings() {
                   {/* Technology Stack */}
                   <div className="p-6 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700/50 rounded-xl">
                     <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                      <Code className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                      Technology Stack
+                      <Code className="w-5 h-5 text-red-600 dark:text-red-400" />
+                      {t('Technology Stack')}
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>Frontend:</strong> React + Vite</span>
+                        <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>{t('Frontend:')}</strong> {t('React + Vite')}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>Backend:</strong> Node.js + Express</span>
+                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>{t('Backend:')}</strong> {t('Node.js + Express')}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
-                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>Database:</strong> MongoDB Atlas</span>
+                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>{t('Database:')}</strong> {t('MongoDB Atlas')}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>APIs:</strong> TMDB + Resend</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>Hosting:</strong> Vercel + Render</span>
+                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>{t('APIs:')}</strong> {t('TMDB + Resend')}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>Auth:</strong> JWT + Email Verification</span>
+                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>{t('Hosting:')}</strong> {t('Vercel + Render')}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 bg-cyan-500 rounded-full"></div>
-                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>Styling:</strong> TailwindCSS</span>
+                        <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>{t('Auth:')}</strong> {t('JWT + Email Verification')}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 bg-pink-500 rounded-full"></div>
-                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>AI:</strong> Gemini API</span>
+                        <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>{t('Styling:')}</strong> {t('TailwindCSS')}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>{t('AI:')}</strong> {t('Gemini API')}</span>
                       </div>
                     </div>
                   </div>
@@ -733,7 +725,7 @@ export function Settings() {
                   <div>
                     <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
                       <Rocket className="w-5 h-5 text-orange-600 dark:text-orange-400" />
-                      Future Roadmap
+                      {t('Future Roadmap')}
                     </h3>
                     <div className="space-y-2">
                       {[
@@ -743,28 +735,27 @@ export function Settings() {
                         'Watch history tracking',
                         'Community features (lists, comments, profiles)',
                         'Premium subscription with analytics',
-                        'Trailer player integration',
                         'Full cast & crew system',
                         'Social login options',
                         'Smart summaries & actor info generation'
                       ].map((item, index) => (
                         <div key={index} className="flex items-center gap-2 p-2">
-                          <div className="w-1.5 h-1.5 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"></div>
-                          <span className="text-sm text-gray-700 dark:text-gray-300">{item}</span>
+                          <div className="w-1.5 h-1.5 bg-red-600 rounded-full"></div>
+                          <span className="text-sm text-gray-700 dark:text-gray-300">{t(item)}</span>
                         </div>
                       ))}
                     </div>
                   </div>
 
                   {/* Contact Information */}
-                  <div className="p-6 bg-gradient-to-br from-red-50 to-orange-50 dark:from-red-900/20 dark:to-orange-900/20 rounded-xl border border-red-200 dark:border-red-800">
+                  <div className="p-6 bg-gray-100 dark:bg-gray-800 rounded-xl border border-red-200 dark:border-red-800">
                     <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
-                      Get in Touch
+                      {t('Get in Touch')}
                     </h3>
                     <div className="space-y-3">
                       <a href="mailto:alshrafi1999@gmail.com" className="flex items-center gap-3 text-gray-700 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 transition-colors">
                         <Mail className="w-5 h-5" />
-                        <span>alshrafi1999@gmail.com</span>
+                        <span>{t('alshrafi1999@gmail.com')}</span>
                       </a>
                       <a href="tel:+966552445377" className="flex items-center gap-3 text-gray-700 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 transition-colors">
                         <Phone className="w-5 h-5" />
@@ -772,13 +763,13 @@ export function Settings() {
                       </a>
                       <div className="flex items-center gap-3 text-gray-700 dark:text-gray-300">
                         <MapPin className="w-5 h-5" />
-                        <span>Saudi Arabia — Riyadh</span>
+                        <span>{t('Saudi Arabia — Riyadh')}</span>
                       </div>
                     </div>
 
                     {/* Social Links */}
                     <div className="mt-6 pt-6 border-t border-red-200 dark:border-red-800">
-                      <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Follow Us:</p>
+                      <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">{t('Follow Us:')}</p>
                       <div className="flex flex-wrap gap-3">
                         <a
                           href="https://x.com/3bdurabu"
@@ -787,17 +778,17 @@ export function Settings() {
                           className="flex items-center gap-2 px-4 py-2 bg-black hover:bg-gray-800 text-white rounded-lg transition-colors"
                         >
                           <Twitter className="w-4 h-4" />
-                          <span className="text-sm">Twitter</span>
+                          <span className="text-sm">{t('Twitter')}</span>
                           <ExternalLink className="w-3 h-3" />
                         </a>
                         <a
                           href="https://www.facebook.com/3bdurabu"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
                         >
                           <Facebook className="w-4 h-4" />
-                          <span className="text-sm">Facebook</span>
+                          <span className="text-sm">{t('Facebook')}</span>
                           <ExternalLink className="w-3 h-3" />
                         </a>
                         <a
@@ -807,17 +798,17 @@ export function Settings() {
                           className="flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-900 text-white rounded-lg transition-colors"
                         >
                           <Github className="w-4 h-4" />
-                          <span className="text-sm">GitHub</span>
+                          <span className="text-sm">{t('GitHub')}</span>
                           <ExternalLink className="w-3 h-3" />
                         </a>
                         <a
                           href="https://www.linkedin.com/in/abdurabu-saleh-ba7a7531a"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-2 px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 bg-red-700 hover:bg-red-800 text-white rounded-lg transition-colors"
                         >
                           <Linkedin className="w-4 h-4" />
-                          <span className="text-sm">LinkedIn</span>
+                          <span className="text-sm">{t('LinkedIn')}</span>
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       </div>
@@ -827,7 +818,7 @@ export function Settings() {
                   {/* Copyright */}
                   <div className="text-center pt-6 border-t border-gray-200 dark:border-gray-700">
                     <p className="text-sm text-gray-600 dark:text-gray-400">
-                      © 2024 SerieLat. All Rights Reserved.
+                      {t('© 2024 SerieLat. All Rights Reserved.')}
                     </p>
                   </div>
                 </div>
@@ -838,17 +829,17 @@ export function Settings() {
                 <button
                   onClick={handleSaveSettings}
                   disabled={isSaving}
-                  className="flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white rounded-xl font-semibold transition-all shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40 disabled:opacity-50"
+                  className="flex items-center gap-2 px-8 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-semibold transition-all disabled:opacity-50"
                 >
                   {isSaving ? (
                     <>
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Saving...
+                      {t('Saving...')}
                     </>
                   ) : (
                     <>
                       <Check className="w-4 h-4" />
-                      Save Changes
+                      {t('Save Changes')}
                     </>
                   )}
                 </button>
@@ -860,7 +851,7 @@ export function Settings() {
                     className="text-green-500 font-medium flex items-center gap-2"
                   >
                     <Check className="w-4 h-4" />
-                    Saved successfully!
+                    {t('Saved successfully!')}
                   </motion.span>
                 )}
               </div>
@@ -875,26 +866,26 @@ export function Settings() {
           <Modal onClose={() => setShowPasswordModal(false)}>
             <div className="p-6">
               <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-                Change Password
+                {t('Change Password')}
               </h3>
               
               <div className="space-y-4">
                 <PasswordInput
-                  label="Current Password"
+                  label={t('Current Password')}
                   value={currentPassword}
                   onChange={setCurrentPassword}
                   show={showCurrentPassword}
                   onToggle={() => setShowCurrentPassword(!showCurrentPassword)}
                 />
                 <PasswordInput
-                  label="New Password"
+                  label={t('New Password')}
                   value={newPassword}
                   onChange={setNewPassword}
                   show={showNewPassword}
                   onToggle={() => setShowNewPassword(!showNewPassword)}
                 />
                 <PasswordInput
-                  label="Confirm New Password"
+                  label={t('Confirm New Password')}
                   value={confirmPassword}
                   onChange={setConfirmPassword}
                   show={showConfirmPassword}
@@ -905,15 +896,15 @@ export function Settings() {
               <div className="flex gap-3 mt-6">
                 <button
                   onClick={handlePasswordChange}
-                  className="flex-1 px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-medium transition-all"
+                  className="flex-1 px-6 py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium transition-all"
                 >
-                  Update Password
+                  {t('Update Password')}
                 </button>
                 <button
                   onClick={() => setShowPasswordModal(false)}
                   className="flex-1 px-6 py-3 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white rounded-xl font-medium transition-all"
                 >
-                  Cancel
+                  {t('Cancel')}
                 </button>
               </div>
             </div>
@@ -931,12 +922,12 @@ export function Settings() {
                   <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
                 </div>
                 <h3 className="text-2xl font-bold text-gray-900 dark:text-white">
-                  Delete Account
+                  {t('Delete Account')}
                 </h3>
               </div>
               
               <p className="text-gray-600 dark:text-gray-400 mb-6">
-                Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently removed.
+                {t('Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently removed.')}
               </p>
 
               <div className="flex gap-3">
@@ -944,13 +935,13 @@ export function Settings() {
                   onClick={handleDeleteAccount}
                   className="flex-1 px-6 py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium transition-all"
                 >
-                  Yes, Delete My Account
+                  {t('Yes, Delete My Account')}
                 </button>
                 <button
                   onClick={() => setShowDeleteModal(false)}
                   className="flex-1 px-6 py-3 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white rounded-xl font-medium transition-all"
                 >
-                  Cancel
+                  {t('Cancel')}
                 </button>
               </div>
             </div>
@@ -966,8 +957,8 @@ function ToggleCard({ icon: Icon, title, description, checked, onChange }: any) 
   return (
     <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-all">
       <div className="flex items-center gap-3">
-        <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-          <Icon className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+        <div className="p-2 bg-red-100 dark:bg-red-900/30 rounded-lg">
+          <Icon className="w-5 h-5 text-red-600 dark:text-red-400" />
         </div>
         <div>
           <p className="font-medium text-gray-900 dark:text-white">{title}</p>
@@ -981,7 +972,7 @@ function ToggleCard({ icon: Icon, title, description, checked, onChange }: any) 
           onChange={(e) => onChange(e.target.checked)}
           className="sr-only peer"
         />
-        <div className="w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gradient-to-r peer-checked:from-blue-500 peer-checked:to-purple-500"></div>
+        <div className="w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gradient-to-r peer-checked:from-blue-500 peer-checked:to-purple-500"></div>
       </label>
     </div>
   );
@@ -993,15 +984,15 @@ function ThemeCard({ icon: Icon, title, selected, onClick }: any) {
       onClick={onClick}
       className={`p-6 rounded-xl border-2 transition-all ${
         selected
-          ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
+          ? 'border-red-500 bg-red-50 dark:bg-red-900/20'
           : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
       }`}
     >
       <Icon className={`w-8 h-8 mx-auto mb-3 ${
-        selected ? 'text-blue-500' : 'text-gray-500 dark:text-gray-400'
+        selected ? 'text-red-500' : 'text-gray-500 dark:text-gray-400'
       }`} />
       <p className={`font-medium ${
-        selected ? 'text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300'
+        selected ? 'text-red-600 dark:text-red-400' : 'text-gray-700 dark:text-gray-300'
       }`}>
         {title}
       </p>
@@ -1020,12 +1011,12 @@ function PasswordInput({ label, value, onChange, show, onToggle }: any) {
           type={show ? 'text' : 'password'}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full px-4 py-3 pr-12 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900 dark:text-white"
+          className="w-full px-4 py-3 pe-12 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all text-gray-900 dark:text-white"
         />
         <button
           type="button"
           onClick={onToggle}
-          className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+          className="absolute end-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
         >
           {show ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
         </button>
@@ -1048,7 +1039,7 @@ function Modal({ children, onClose }: any) {
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.9, opacity: 0 }}
         onClick={(e) => e.stopPropagation()}
-        className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-md w-full"
+        className="bg-white dark:bg-gray-800 rounded-2xl max-w-md w-full"
       >
         {children}
       </motion.div>

@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { useState } from 'react';
 import { Heart } from 'lucide-react';
 import { useFavorites } from '../context/FavoritesContext';
@@ -38,7 +39,7 @@ export const AddToFavoriteButton = ({
     e.stopPropagation();
 
     if (!isAuthenticated) {
-      setError('Please login to add favorites');
+      setError(t('Please login to add favorites'));
       setTimeout(() => setError(''), 3000);
       return;
     }
@@ -61,7 +62,7 @@ export const AddToFavoriteButton = ({
         });
       }
     } catch (err: any) {
-      setError(err.message || 'Something went wrong');
+      setError(err.message || t('Something went wrong'));
       setTimeout(() => setError(''), 3000);
     } finally {
       setIsLoading(false);
@@ -78,12 +79,10 @@ export const AddToFavoriteButton = ({
         <button
           onClick={handleToggleFavorite}
           disabled={isLoading}
-          className={`p-2.5 rounded-full transition-all duration-300 backdrop-blur-sm ${
-            favorite
-              ? 'bg-red-600 text-white hover:bg-red-700'
-              : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700'
+          className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+            favorite ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-white text-gray-900 hover:bg-gray-200'
           } disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
-          title={favorite ? 'Remove from favorites' : 'Add to favorites'}
+          title={favorite ? t('Remove from favorites') : t('Add to favorites')}
         >
           <Heart
             size={18}
@@ -104,11 +103,7 @@ export const AddToFavoriteButton = ({
       <button
         onClick={handleToggleFavorite}
         disabled={isLoading}
-        className={`flex items-center gap-2 px-6 py-3 rounded-full font-semibold transition-all duration-300 hover:scale-105 ${
-          favorite
-            ? 'bg-red-600 text-white hover:bg-red-700'
-            : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700'
-        } disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
+        className={`btn-glass ${className}`}
       >
         <Heart
           size={20}
@@ -116,14 +111,14 @@ export const AddToFavoriteButton = ({
         />
         <span>
           {isLoading
-            ? 'Loading...'
+            ? t('Loading...')
             : favorite
-            ? 'Remove from Favorites'
-            : 'Add to Favorites'}
+            ? t('Remove from Favorites')
+            : t('Add to Favorites')}
         </span>
       </button>
       {error && (
-        <div className="absolute top-full mt-2 left-0 bg-red-600 text-white text-sm px-3 py-2 rounded shadow-lg z-50">
+        <div className="absolute top-full mt-2 start-0 bg-red-600 text-white text-sm px-3 py-2 rounded z-50">
           {error}
         </div>
       )}

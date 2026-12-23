@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { useState } from 'react';
 import { Clock, Check } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -46,7 +47,7 @@ export const AddToWatchLaterButton = ({
     e.stopPropagation();
 
     if (!isAuthenticated) {
-      showToastMessage('Please log in to use Watch Later');
+      showToastMessage(t('Please log in to use Watch Later'));
       return;
     }
 
@@ -55,7 +56,7 @@ export const AddToWatchLaterButton = ({
     try {
       if (inWatchLater) {
         await removeFromWatchLater(itemId);
-        showToastMessage('Removed from Watch Later');
+        showToastMessage(t('Removed from Watch Later'));
       } else {
         const item: AddToWatchLaterPayload = {
           itemId,
@@ -67,7 +68,7 @@ export const AddToWatchLaterButton = ({
           releaseDate
         };
         await addToWatchLater(item);
-        showToastMessage('Added to Watch Later');
+        showToastMessage(t('Added to Watch Later'));
       }
     } catch (error: any) {
       const errorMessage = error.response?.data?.message || 'An error occurred';
@@ -83,12 +84,11 @@ export const AddToWatchLaterButton = ({
         <button
           onClick={handleClick}
           disabled={loading}
-          className={`p-2 rounded-full transition-all duration-300 ${
-            inWatchLater
-              ? 'bg-blue-600 text-white hover:bg-blue-700'
-              : 'bg-white/90 text-gray-800 hover:bg-blue-600 hover:text-white'
-          } disabled:opacity-50 disabled:cursor-not-allowed shadow-lg ${className}`}
-          title={inWatchLater ? 'Added to Watch Later' : 'Add to Watch Later'}
+          className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+            inWatchLater ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-white text-gray-900 hover:bg-gray-200'
+          } disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
+          aria-pressed={inWatchLater}
+          title={inWatchLater ? t('Added to Watch Later') : t('Add to Watch Later')}
         >
           {loading ? (
             <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -100,7 +100,7 @@ export const AddToWatchLaterButton = ({
         </button>
 
         {showToast && (
-          <div className="fixed bottom-4 right-4 bg-gray-900 text-white px-6 py-3 rounded-lg shadow-xl z-50 animate-fade-in">
+          <div className="fixed bottom-20 start-4 lg:bottom-4 bg-gray-900 text-white px-6 py-3 rounded-lg z-50 animate-fade-in">
             {toastMessage}
           </div>
         )}
@@ -113,32 +113,28 @@ export const AddToWatchLaterButton = ({
       <button
         onClick={handleClick}
         disabled={loading}
-        className={`flex items-center gap-2 px-6 py-3 rounded-full font-semibold transition-all duration-300 ${
-          inWatchLater
-            ? 'bg-blue-600 text-white hover:bg-blue-700 hover:scale-105'
-            : 'bg-blue-600 text-white hover:bg-blue-700 hover:scale-105'
-        } disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
+        className={`btn-glass ${className}`}
       >
         {loading ? (
           <>
             <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
-            <span>Loading...</span>
+            <span>{t('Loading...')}</span>
           </>
         ) : inWatchLater ? (
           <>
             <Check size={20} />
-            <span>Added to Watch Later</span>
+            <span>{t('Added to Watch Later')}</span>
           </>
         ) : (
           <>
             <Clock size={20} />
-            <span>Watch Later</span>
+            <span>{t('Watch Later')}</span>
           </>
         )}
       </button>
 
       {showToast && (
-        <div className="fixed bottom-4 right-4 bg-gray-900 text-white px-6 py-3 rounded-lg shadow-xl z-50 animate-fade-in">
+        <div className="fixed bottom-20 start-4 lg:bottom-4 bg-gray-900 text-white px-6 py-3 rounded-lg z-50 animate-fade-in">
           {toastMessage}
         </div>
       )}

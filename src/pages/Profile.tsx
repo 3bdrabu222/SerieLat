@@ -1,17 +1,20 @@
+import { useTitle } from '../lib/hooks';
+import { t } from '../lib/i18n';
 import { useAuth } from '../context/AuthContext';
 import { User, Mail, Shield, Calendar } from 'lucide-react';
 
 export const Profile = () => {
+  useTitle(t('Profile'));
   const { user } = useAuth();
 
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 py-12 px-4">
+    <div className="min-h-[70vh] py-12 px-4">
       <div className="max-w-3xl mx-auto">
-        <div className="bg-gray-800 rounded-2xl shadow-2xl overflow-hidden">
+        <div className="bg-gray-800 rounded-2xl overflow-hidden">
           {/* Header */}
-          <div className="bg-gradient-to-r from-blue-600 to-purple-600 h-32"></div>
+          <div className="bg-red-600 h-32"></div>
           
           {/* Profile Content */}
           <div className="px-8 pb-8">
@@ -22,26 +25,26 @@ export const Profile = () => {
             </div>
 
             <h1 className="text-3xl font-bold text-white mb-2">{user.name}</h1>
-            <p className="text-gray-400 mb-8">Member Profile</p>
+            <p className="text-gray-400 mb-8">{t('Member Profile')}</p>
 
             {/* Info Cards */}
             <div className="grid gap-6">
               <div className="bg-gray-700/50 rounded-xl p-6 flex items-center gap-4">
-                <div className="bg-blue-600 p-3 rounded-lg">
+                <div className="bg-red-600 p-3 rounded-lg">
                   <Mail size={24} className="text-white" />
                 </div>
                 <div>
-                  <p className="text-gray-400 text-sm">Email Address</p>
+                  <p className="text-gray-400 text-sm">{t('Email Address')}</p>
                   <p className="text-white font-semibold">{user.email}</p>
                 </div>
               </div>
 
               <div className="bg-gray-700/50 rounded-xl p-6 flex items-center gap-4">
-                <div className="bg-purple-600 p-3 rounded-lg">
+                <div className="bg-red-600 p-3 rounded-lg">
                   <Shield size={24} className="text-white" />
                 </div>
                 <div>
-                  <p className="text-gray-400 text-sm">Account Role</p>
+                  <p className="text-gray-400 text-sm">{t('Account Role')}</p>
                   <p className="text-white font-semibold capitalize">{user.role}</p>
                 </div>
               </div>
@@ -51,7 +54,7 @@ export const Profile = () => {
                   <Calendar size={24} className="text-white" />
                 </div>
                 <div>
-                  <p className="text-gray-400 text-sm">Account ID</p>
+                  <p className="text-gray-400 text-sm">{t('Account ID')}</p>
                   <p className="text-white font-semibold font-mono text-sm">{user.id}</p>
                 </div>
               </div>

@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { t } from '../lib/i18n';
+import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, X, Send, Trash2, Mic, Film, Tv, User as UserIcon, Sparkles, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -32,10 +33,10 @@ export function ChatBot() {
   const navigate = useNavigate();
 
   const quickActions = [
-    { icon: Film, text: "Find a movie", query: "Search for a movie" },
-    { icon: Tv, text: "Recommend TV shows", query: "Recommend me some good TV shows" },
-    { icon: UserIcon, text: "Search actors", query: "Find movies by actor" },
-    { icon: Sparkles, text: "Surprise me", query: "Recommend something good to watch" },
+    { icon: Film, text: t('Find a movie'), query: t("Search for a movie") },
+    { icon: Tv, text: t('Recommend TV shows'), query: "Recommend me some good TV shows" },
+    { icon: UserIcon, text: t('Search actors'), query: "Find movies by actor" },
+    { icon: Sparkles, text: t('Surprise me'), query: "Recommend something good to watch" },
   ];
 
   useEffect(() => {
@@ -48,13 +49,13 @@ export function ChatBot() {
       const welcomeMessage: Message = {
         id: '0',
         role: 'assistant',
-        content: "👋 Hi! I'm your SerieLat AI assistant.\n\nI can help you:\n• Find movies & TV shows\n• Get personalized recommendations\n• Search for actors\n• Navigate the website\n\nJust type what you're looking for!",
+        content: t("👋 Hi! I'm your SerieLat AI assistant.\n\nI can help you:\n• Find movies & TV shows\n• Get personalized recommendations\n• Search for actors\n• Navigate the website\n\nJust type what you're looking for!"),
         timestamp: new Date(),
         suggestions: [
           "Search for a movie",
-          "Recommend something good",
-          "Popular actors",
-          "Browse genres"
+          t("Recommend something good"),
+          t("Popular actors"),
+          t("Browse genres")
         ]
       };
       setMessages([welcomeMessage]);
@@ -114,7 +115,7 @@ export function ChatBot() {
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: "Sorry, I'm having trouble connecting right now. Please try again.",
+        content: t("Sorry, I'm having trouble connecting right now. Please try again."),
         timestamp: new Date(),
       };
       setMessages(prev => [...prev, errorMessage]);
@@ -145,14 +146,14 @@ export function ChatBot() {
     setMessages([{
       id: '0',
       role: 'assistant',
-      content: "Chat cleared! How can I help you today?",
+      content: t("Chat cleared! How can I help you today?"),
       timestamp: new Date(),
     }]);
   };
 
   const startVoiceInput = () => {
     if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-      alert('Voice input is not supported in your browser');
+      alert(t('Voice input is not supported in your browser'));
       return;
     }
 
@@ -173,7 +174,7 @@ export function ChatBot() {
 
     recognition.onerror = () => {
       setIsListening(false);
-      alert('Voice recognition error. Please try again.');
+      alert(t('Voice recognition error. Please try again.'));
     };
 
     recognition.start();
@@ -191,13 +192,13 @@ export function ChatBot() {
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             onClick={() => setIsOpen(true)}
-            className="fixed bottom-6 right-6 z-50 w-16 h-16 rounded-full bg-gradient-to-br from-red-600 to-red-700 text-white shadow-2xl shadow-red-500/50 flex items-center justify-center hover:shadow-red-500/70 transition-shadow"
+            className="fixed bottom-20 end-4 lg:bottom-6 lg:end-6 z-50 w-16 h-16 rounded-full bg-red-600 text-white flex items-center justify-center transition-shadow"
           >
             <MessageCircle className="w-7 h-7" />
             <motion.div
               animate={{ scale: [1, 1.2, 1] }}
               transition={{ repeat: Infinity, duration: 2 }}
-              className="absolute -top-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white"
+              className="absolute -top-1 -end-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white"
             />
           </motion.button>
         )}
@@ -211,24 +212,24 @@ export function ChatBot() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 100, scale: 0.8 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed bottom-0 right-0 sm:bottom-6 sm:right-6 z-50 w-full sm:w-[400px] h-[100vh] sm:h-[600px] sm:max-w-[calc(100vw-3rem)] sm:max-h-[calc(100vh-3rem)] flex flex-col sm:rounded-2xl shadow-2xl overflow-hidden backdrop-blur-xl bg-white/95 dark:bg-gray-900/95 border-t sm:border border-gray-200/50 dark:border-gray-700/50"
+            className="fixed bottom-0 end-0 sm:bottom-6 sm:end-6 z-50 w-full sm:w-[400px] h-[100vh] sm:h-[600px] sm:max-w-[calc(100vw-3rem)] sm:max-h-[calc(100vh-3rem)] flex flex-col sm:rounded-2xl overflow-hidden backdrop-blur-xl bg-white/95 dark:bg-gray-900/95 border-t sm:border border-gray-200/50 dark:border-gray-700/50"
           >
             {/* Header */}
-            <div className="bg-gradient-to-r from-red-600 to-red-700 p-4 flex items-center justify-between">
+            <div className="bg-red-600 p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
                   <Sparkles className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-white">SerieLat AI</h3>
-                  <p className="text-xs text-white/80">Your movie & TV assistant</p>
+                  <h3 className="font-bold text-white">{t('SerieLat AI')}</h3>
+                  <p className="text-xs text-white/80">{t('Your movie & TV assistant')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   onClick={clearChat}
                   className="p-2 hover:bg-white/20 rounded-lg transition-colors"
-                  title="Clear chat"
+                  title={t('Clear chat')}
                 >
                   <Trash2 className="w-4 h-4 text-white" />
                 </button>
@@ -251,7 +252,7 @@ export function ChatBot() {
                   <div
                     className={`max-w-[80%] rounded-2xl p-3 ${
                       message.role === 'user'
-                        ? 'bg-gradient-to-br from-red-600 to-red-700 text-white'
+                        ? 'bg-red-600 text-white'
                         : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white'
                     }`}
                   >
@@ -271,7 +272,7 @@ export function ChatBot() {
                               alt={media.title}
                               className="w-12 h-16 object-cover rounded"
                             />
-                            <div className="flex-1 text-left">
+                            <div className="flex-1 text-start">
                               <p className="font-semibold text-sm">{media.title}</p>
                               {media.rating && (
                                 <p className="text-xs opacity-80">⭐ {media.rating}/10</p>
@@ -329,7 +330,7 @@ export function ChatBot() {
                     <button
                       key={idx}
                       onClick={() => handleQuickAction(action.query)}
-                      className="flex items-center gap-2 p-2 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors text-left"
+                      className="flex items-center gap-2 p-2 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors text-start"
                     >
                       <action.icon className="w-4 h-4 text-red-600" />
                       <span className="text-xs text-gray-900 dark:text-white">{action.text}</span>
@@ -350,7 +351,7 @@ export function ChatBot() {
                       ? 'bg-red-600 text-white'
                       : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
                   }`}
-                  title="Voice input"
+                  title={t('Voice input')}
                 >
                   <Mic className="w-5 h-5" />
                 </button>
@@ -359,14 +360,14 @@ export function ChatBot() {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
-                  placeholder="Ask about movies, TV shows, actors..."
+                  placeholder={t('Ask about movies, TV shows, actors...')}
                   className="flex-1 px-4 py-2.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-500 text-sm"
                   disabled={isLoading}
                 />
                 <button
                   onClick={handleSend}
                   disabled={!input.trim() || isLoading}
-                  className="p-2 rounded-lg bg-gradient-to-br from-red-600 to-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-lg transition-shadow"
+                  className="p-2 rounded-lg bg-red-600 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-shadow"
                 >
                   <Send className="w-5 h-5" />
                 </button>

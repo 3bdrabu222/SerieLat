@@ -1,3 +1,5 @@
+import { useTitle } from '../lib/hooks';
+import { t, TMDB_LANG, DATE_LOCALE } from '../lib/i18n';
 import { useState, useEffect } from 'react';
 import { Loader2, Cake, User } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -15,6 +17,7 @@ interface Person {
 }
 
 export function BornToday() {
+  useTitle(t('Born Today'));
   const [people, setPeople] = useState<Person[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +37,7 @@ export function BornToday() {
         const pagePromises = [];
         for (let page = 1; page <= 5; page++) {
           pagePromises.push(
-            fetch(`${TMDB_BASE_URL}/person/popular?api_key=${TMDB_API_KEY}&language=en-US&page=${page}`)
+            fetch(`${TMDB_BASE_URL}/person/popular?api_key=${TMDB_API_KEY}&language=${TMDB_LANG}&page=${page}`)
               .then(res => res.json())
           );
         }
@@ -46,7 +49,7 @@ export function BornToday() {
         const detailedPeoplePromises = allPeople.map(async (person: Person) => {
           try {
             const detailRes = await fetch(
-              `${TMDB_BASE_URL}/person/${person.id}?api_key=${TMDB_API_KEY}&language=en-US`
+              `${TMDB_BASE_URL}/person/${person.id}?api_key=${TMDB_API_KEY}&language=${TMDB_LANG}`
             );
             const detailData = await detailRes.json();
             return {
@@ -85,7 +88,7 @@ export function BornToday() {
         setPeople(peopleWithAge);
       } catch (err) {
         console.error('Error fetching people born today:', err);
-        setError('Failed to load celebrities. Please try again later.');
+        setError(t('Failed to load celebrities. Please try again later.'));
       } finally {
         setLoading(false);
       }
@@ -96,7 +99,7 @@ export function BornToday() {
 
   const getTodayFormatted = () => {
     const today = new Date();
-    return today.toLocaleDateString('en-US', { 
+    return today.toLocaleDateString(DATE_LOCALE, { 
       month: 'long', 
       day: 'numeric'
     });
@@ -106,7 +109,7 @@ export function BornToday() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh]">
         <Loader2 className="w-12 h-12 text-red-600 dark:text-red-500 animate-spin mb-4" />
-        <p className="text-gray-600 dark:text-gray-400">Loading celebrities born today...</p>
+        <p className="text-gray-600 dark:text-gray-400">{t('Loading celebrities born today...')}</p>
       </div>
     );
   }
@@ -126,12 +129,12 @@ export function BornToday() {
       <div className="text-center space-y-4">
         <div className="flex items-center justify-center gap-3">
           <Cake className="w-10 h-10 text-red-600 dark:text-red-500" />
-          <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-red-600 to-rose-600 bg-clip-text text-transparent">
-            Born Today
+          <h1 className="text-4xl md:text-5xl font-display text-gray-900 dark:text-white ">
+            {t('Born Today')}
           </h1>
         </div>
         <p className="text-gray-600 dark:text-gray-400 text-lg max-w-2xl mx-auto">
-          Celebrating celebrities born on {getTodayFormatted()}
+          {t('Celebrating celebrities born on')} {getTodayFormatted()}
         </p>
       </div>
 
@@ -144,7 +147,7 @@ export function BornToday() {
               to={`/person/${person.id}`}
               className="group"
             >
-              <div className="relative overflow-hidden rounded-lg shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:scale-105">
+              <div className="relative overflow-hidden rounded-lg transition-all duration-300 transform hover:scale-105">
                 {/* Profile Image */}
                 {person.profile_path ? (
                   <img
@@ -160,22 +163,22 @@ export function BornToday() {
                 )}
 
                 {/* Birthday Badge */}
-                <div className="absolute top-2 right-2 bg-gradient-to-br from-pink-500 to-red-500 p-2 rounded-full shadow-lg animate-bounce">
+                <div className="absolute top-2 end-2 bg-red-600 p-2 rounded-full animate-bounce">
                   <Cake className="w-5 h-5 text-white" />
                 </div>
 
                 {/* Age Badge */}
                 {person.age && (
-                  <div className="absolute top-2 left-2 bg-black/80 backdrop-blur-sm px-3 py-1 rounded-full">
+                  <div className="absolute top-2 start-2 bg-black/80 backdrop-blur-sm px-3 py-1 rounded-full">
                     <span className="text-white text-sm font-bold">
-                      {person.age} years
+                      {person.age} {t('years')}
                     </span>
                   </div>
                 )}
 
                 {/* Overlay */}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                  <div className="absolute bottom-0 left-0 right-0 p-4">
+                  <div className="absolute bottom-0 start-0 end-0 p-4">
                     <h3 className="text-white font-semibold text-sm line-clamp-2 mb-1">
                       {person.name}
                     </h3>
@@ -203,26 +206,25 @@ export function BornToday() {
         <div className="text-center py-16">
           <Cake className="w-20 h-20 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
           <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-            No Celebrities Born Today
+            {t('No Celebrities Born Today')}
           </h3>
           <p className="text-gray-600 dark:text-gray-400">
-            We couldn't find any famous people born on {getTodayFormatted()} in our database.
+            {t('We couldn\'t find any famous people born on')} {getTodayFormatted()} {t('in our database.')}
           </p>
         </div>
       )}
 
       {/* Fun Fact */}
       {people.length > 0 && (
-        <div className="mt-8 p-6 bg-gradient-to-r from-pink-50 to-red-50 dark:from-pink-900/20 dark:to-red-900/20 rounded-xl border border-pink-200 dark:border-pink-800">
+        <div className="mt-8 p-6 bg-gray-100 dark:bg-gray-800 rounded-xl border border-red-200 dark:border-red-800">
           <div className="flex items-start gap-3">
-            <Cake className="w-6 h-6 text-pink-600 dark:text-pink-400 flex-shrink-0 mt-1" />
+            <Cake className="w-6 h-6 text-red-600 dark:text-red-400 flex-shrink-0 mt-1" />
             <div>
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">
-                🎉 Birthday Fun Fact
+                {t('🎉 Birthday Fun Fact')}
               </h3>
               <p className="text-gray-700 dark:text-gray-300">
-                Today we're celebrating {people.length} {people.length === 1 ? 'celebrity' : 'celebrities'} born on this special day! 
-                The oldest is turning {Math.max(...people.map(p => p.age || 0))} years old.
+                {t('Today we\'re celebrating')} {people.length} {people.length === 1 ? t('celebrity') : t('celebrities')} {t('born on this special day! The oldest is turning')} {Math.max(...people.map(p => p.age || 0))} {t('years old.')}
               </p>
             </div>
           </div>

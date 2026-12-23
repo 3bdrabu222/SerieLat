@@ -1,5 +1,7 @@
+import { t } from '../lib/i18n';
 import { useState, useEffect } from 'react';
 import { Heart } from 'lucide-react';
+import { API_URL } from '../api/axiosClient';
 import { useAuth } from '../context/AuthContext';
 
 interface Person {
@@ -32,7 +34,7 @@ export const FavoritePersonButton = ({ person, variant = 'icon' }: FavoritePerso
       const token = localStorage.getItem('accessToken');
       if (!token) return;
 
-      const response = await fetch(`http://localhost:5000/api/favorites/people/check/${person.id}`, {
+      const response = await fetch(`${API_URL}/favorites/people/check/${person.id}`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -52,7 +54,7 @@ export const FavoritePersonButton = ({ person, variant = 'icon' }: FavoritePerso
     e.stopPropagation();
 
     if (!isAuthenticated) {
-      setError('Please login to add favorites');
+      setError(t('Please login to add favorites'));
       setTimeout(() => setError(''), 3000);
       return;
     }
@@ -63,14 +65,14 @@ export const FavoritePersonButton = ({ person, variant = 'icon' }: FavoritePerso
     try {
       const token = localStorage.getItem('accessToken');
       if (!token) {
-        setError('Please login to add favorites');
+        setError(t('Please login to add favorites'));
         setTimeout(() => setError(''), 3000);
         return;
       }
 
       if (isFavorite) {
         // Remove from favorites
-        const response = await fetch(`http://localhost:5000/api/favorites/people/remove/${person.id}`, {
+        const response = await fetch(`${API_URL}/favorites/people/remove/${person.id}`, {
           method: 'DELETE',
           headers: {
             'Authorization': `Bearer ${token}`
@@ -81,12 +83,12 @@ export const FavoritePersonButton = ({ person, variant = 'icon' }: FavoritePerso
           setIsFavorite(false);
         } else {
           const data = await response.json();
-          setError(data.message || 'Failed to remove favorite');
+          setError(data.message || t('Failed to remove favorite'));
           setTimeout(() => setError(''), 3000);
         }
       } else {
         // Add to favorites
-        const response = await fetch('http://localhost:5000/api/favorites/people/add', {
+        const response = await fetch(`${API_URL}/favorites/people/add`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -105,12 +107,12 @@ export const FavoritePersonButton = ({ person, variant = 'icon' }: FavoritePerso
           setIsFavorite(true);
         } else {
           const data = await response.json();
-          setError(data.message || 'Failed to add favorite');
+          setError(data.message || t('Failed to add favorite'));
           setTimeout(() => setError(''), 3000);
         }
       }
     } catch (err: any) {
-      setError(err.message || 'Something went wrong');
+      setError(err.message || t('Something went wrong'));
       setTimeout(() => setError(''), 3000);
     } finally {
       setLoading(false);
@@ -128,12 +130,10 @@ export const FavoritePersonButton = ({ person, variant = 'icon' }: FavoritePerso
         <button
           onClick={toggleFavorite}
           disabled={loading}
-          className={`p-2.5 rounded-full transition-all duration-300 backdrop-blur-sm ${
-            isFavorite
-              ? 'bg-red-600 text-white hover:bg-red-700'
-              : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700'
+          className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+            isFavorite ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-white text-gray-900 hover:bg-gray-200'
           } disabled:opacity-50 disabled:cursor-not-allowed`}
-          title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+          title={isFavorite ? t('Remove from favorites') : t('Add to favorites')}
         >
           <Heart
             size={18}
@@ -155,11 +155,7 @@ export const FavoritePersonButton = ({ person, variant = 'icon' }: FavoritePerso
       <button
         onClick={toggleFavorite}
         disabled={loading}
-        className={`flex items-center gap-2 px-6 py-3 rounded-full font-semibold transition-all duration-300 hover:scale-105 ${
-          isFavorite
-            ? 'bg-red-600 text-white hover:bg-red-700'
-            : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700'
-        } disabled:opacity-50 disabled:cursor-not-allowed`}
+        className="btn-glass"
       >
         <Heart
           size={20}
@@ -167,14 +163,14 @@ export const FavoritePersonButton = ({ person, variant = 'icon' }: FavoritePerso
         />
         <span>
           {loading
-            ? 'Loading...'
+            ? t('Loading...')
             : isFavorite
-            ? 'Remove from Favorites'
-            : 'Add to Favorites'}
+            ? t('Remove from Favorites')
+            : t('Add to Favorites')}
         </span>
       </button>
       {error && (
-        <div className="absolute top-full mt-2 left-0 bg-red-600 text-white text-sm px-3 py-2 rounded shadow-lg z-50">
+        <div className="absolute top-full mt-2 start-0 bg-red-600 text-white text-sm px-3 py-2 rounded z-50">
           {error}
         </div>
       )}

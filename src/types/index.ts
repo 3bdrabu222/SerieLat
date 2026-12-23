@@ -20,8 +20,9 @@ export interface Genre {
 export interface Cast {
   id: number;
   name: string;
-  profile_path: string;
+  profile_path: string | null;
   character: string;
+  known_for_department?: string;
 }
 
 export interface Actor {

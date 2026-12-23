@@ -1,220 +1,124 @@
-import { useState, useEffect } from 'react';
-import { Loader2, Film, TrendingUp, Star, Tv, ChevronLeft, ChevronRight } from 'lucide-react';
-import { MovieCard } from '../components/MovieCard';
-import { TVSeriesCard } from '../components/TVSeriesCard';
-import { Movie, TVSeries } from '../types';
-import { TMDB_API_KEY, TMDB_BASE_URL } from '../lib/utils';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { image, MediaType, tmdb, toItem } from '../lib/tmdb';
+import { useAsync, useTitle } from '../lib/hooks';
+import { t } from '../lib/i18n';
+import { cn } from '../lib/utils';
+import { PosterCard, PosterGridSkeleton } from '../components/PosterCard';
+import { ErrorNote, PageHeader, Pagination } from '../components/ui';
 
-type MediaType = 'movie' | 'tv';
-type FilterType = 'popular' | 'top_rated' | 'trending';
+const sorts = [
+  { id: 'popular', label: t('Most popular') },
+  { id: 'top', label: t('Top Rated') },
+  { id: 'new', label: t('Newest') },
+];
 
-interface DiscoverProps {
-  mediaType: MediaType;
-}
+const languages: [string, string][] = [
+  ['ar', t('Arabic')], ['en', t('English')], ['tr', t('Turkish')], ['ko', t('Korean')], ['ja', t('Japanese')],
+  ['hi', t('Hindi')], ['es', t('Spanish')], ['fr', t('French')],
+];
 
-export function Discover({ mediaType }: DiscoverProps) {
-  const [content, setContent] = useState<(Movie | TVSeries)[]>([]);
-  const [filter, setFilter] = useState<FilterType>('popular');
-  const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+const thisYear = new Date().getFullYear();
+const years = Array.from({ length: thisYear - 1939 }, (_, i) => thisYear + 1 - i);
 
+/**
+ * One browse page for films and shows. /genre/:genreId and /year/:year open it
+ * with that filter fixed; everything else lives in the URL so Back works.
+ */
+export function Discover({ mediaType }: { mediaType: MediaType }) {
+  const { genreId, year: routeYear } = useParams();
+  const [params, setParams] = useSearchParams();
   const isMovie = mediaType === 'movie';
-  const title = isMovie ? 'Movies' : 'TV Shows';
-  const subtitle = isMovie 
-    ? 'Discover the latest and greatest movies from around the world'
-    : 'Discover the latest and greatest TV shows from around the world';
 
-  useEffect(() => {
-    async function fetchContent() {
-      try {
-        setLoading(true);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        
-        let endpoint = '';
-        if (filter === 'popular') {
-          endpoint = `${TMDB_BASE_URL}/${mediaType}/popular?api_key=${TMDB_API_KEY}&language=en-US&page=${page}`;
-        } else if (filter === 'top_rated') {
-          endpoint = `${TMDB_BASE_URL}/${mediaType}/top_rated?api_key=${TMDB_API_KEY}&language=en-US&page=${page}`;
-        } else if (filter === 'trending') {
-          endpoint = `${TMDB_BASE_URL}/trending/${mediaType}/week?api_key=${TMDB_API_KEY}&page=${page}`;
-        }
+  const sort = params.get('sort') ?? 'popular';
+  const genre = genreId ?? params.get('genre') ?? '';
+  const year = routeYear ?? params.get('year') ?? '';
+  const lang = params.get('lang') ?? '';
+  const rating = params.get('rating') ?? '';
+  const page = Number(params.get('page')) || 1;
 
-        const response = await fetch(endpoint);
-        const data = await response.json();
-        setContent(data.results);
-        setTotalPages(Math.min(data.total_pages, 500)); // TMDB limits to 500 pages
-      } catch (error) {
-        console.error(`Error fetching ${mediaType}:`, error);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchContent();
-  }, [mediaType, filter, page]);
-
-  // Reset page when filter changes
-  useEffect(() => {
-    setPage(1);
-  }, [filter, mediaType]);
-
-  const handlePageChange = (newPage: number) => {
-    setPage(newPage);
+  const setFilter = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value); else next.delete(key);
+    if (key !== 'page') next.delete('page');
+    setParams(next, { replace: key !== 'page' });
+    if (key === 'page') window.scrollTo({ top: 0 });
   };
 
-  const renderPageNumbers = () => {
-    const pageNumbers = [];
-    const maxVisiblePages = 5;
-    
-    let startPage = Math.max(1, page - Math.floor(maxVisiblePages / 2));
-    let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
-    
-    if (endPage - startPage + 1 < maxVisiblePages) {
-      startPage = Math.max(1, endPage - maxVisiblePages + 1);
-    }
-    
-    for (let i = startPage; i <= endPage; i++) {
-      pageNumbers.push(
-        <button
-          key={i}
-          onClick={() => handlePageChange(i)}
-          className={`px-4 py-2 rounded-lg font-medium transition-all duration-300 ${
-            page === i
-              ? 'bg-red-600 text-white shadow-lg scale-105'
-              : 'bg-gray-700 text-gray-200 hover:bg-gray-600'
-          }`}
-        >
-          {i}
-        </button>
-      );
-    }
-    
-    return pageNumbers;
-  };
+  const { data: genres } = useAsync<{ id: number; name: string }[]>(async () => (await tmdb(`/genre/${mediaType}/list`)).genres, [mediaType]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-12 h-12 text-red-600 dark:text-red-500 animate-spin" />
-      </div>
-    );
-  }
+  const dateField = isMovie ? 'primary_release_date' : 'first_air_date';
+  const { data, loading, error, retry } = useAsync(() => tmdb(`/discover/${mediaType}`, {
+    page,
+    with_genres: genre,
+    with_original_language: lang,
+    'vote_average.gte': rating,
+    [isMovie ? 'primary_release_year' : 'first_air_date_year']: year,
+    include_adult: 'false',
+    sort_by: sort === 'top' ? 'vote_average.desc' : sort === 'new' ? `${dateField}.desc` : 'popularity.desc',
+    // Without a floor, one perfect vote would top the list.
+    'vote_count.gte': sort === 'top' ? (lang && lang !== 'en' ? 40 : 300) : rating ? 20 : sort === 'new' ? 3 : undefined,
+    [`${dateField}.lte`]: sort === 'new' ? new Date().toISOString().slice(0, 10) : undefined,
+    without_genres: !isMovie && !genre && sort === 'popular' ? '10767,10763' : undefined,
+  }), [mediaType, page, genre, lang, rating, year, sort]);
+
+  const genreName = genres?.find(g => String(g.id) === genre)?.name;
+  const base = isMovie ? t('Movies') : t('TV Shows');
+  const title = [base, genreId && genreName, routeYear].filter(Boolean).join(' · ');
+  useTitle(title);
+
+  const items = data?.results.map((r: any) => toItem(r, mediaType));
+  const backdrop = items?.find((i: any) => i.backdrop)?.backdrop;
+  const active = ['genre', 'year', 'lang', 'rating'].some(k => params.has(k));
 
   return (
-    <div className="space-y-8">
-      {/* Hero Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-purple-600 via-pink-600 to-red-600 p-12 text-white">
-        <div className="relative z-10">
-          <div className="flex items-center gap-3 mb-4">
-            {isMovie ? (
-              <Film className="w-10 h-10" />
-            ) : (
-              <Tv className="w-10 h-10" />
-            )}
-            <h1 className="text-5xl font-bold">{title}</h1>
-          </div>
-          <p className="text-xl opacity-90 max-w-2xl">
-            {subtitle}
-          </p>
+    <div>
+      {backdrop && (
+        <div aria-hidden="true" className="full-bleed under-header pointer-events-none relative -mb-72 h-96 overflow-hidden opacity-25 dark:opacity-40">
+          <img src={image(backdrop, 'w1280')} alt="" className="h-full w-full object-cover object-top" />
+          <div className="absolute inset-0 bg-gradient-to-t from-gray-50 to-gray-50/30 dark:from-gray-900 dark:to-gray-900/30" />
         </div>
-        
-        {/* Decorative elements */}
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/10 rounded-full blur-3xl"></div>
-      </div>
+      )}
+      <div className="relative">
+        <PageHeader title={title} subtitle={data && t('{n} titles', { n: data.total_results.toLocaleString('en-US') })} />
 
-      {/* Filter Buttons */}
-      <div className="flex gap-3 flex-wrap">
-        <button
-          onClick={() => setFilter('popular')}
-          className={`flex items-center gap-2 px-6 py-3 rounded-full font-medium transition-all duration-300 ${
-            filter === 'popular'
-              ? 'bg-red-600 text-white shadow-lg scale-105'
-              : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700'
-          }`}
-        >
-          <Film className="w-5 h-5" />
-          Popular
-        </button>
-        
-        <button
-          onClick={() => setFilter('top_rated')}
-          className={`flex items-center gap-2 px-6 py-3 rounded-full font-medium transition-all duration-300 ${
-            filter === 'top_rated'
-              ? 'bg-red-600 text-white shadow-lg scale-105'
-              : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700'
-          }`}
-        >
-          <Star className="w-5 h-5" />
-          Top Rated
-        </button>
-        
-        <button
-          onClick={() => setFilter('trending')}
-          className={`flex items-center gap-2 px-6 py-3 rounded-full font-medium transition-all duration-300 ${
-            filter === 'trending'
-              ? 'bg-red-600 text-white shadow-lg scale-105'
-              : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700'
-          }`}
-        >
-          <TrendingUp className="w-5 h-5" />
-          Trending
-        </button>
-      </div>
-
-      {/* Content Grid - Fully Responsive */}
-      <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-3 sm:gap-4 md:gap-5 lg:gap-6">
-        {content.map((item) => (
-          isMovie ? (
-            <MovieCard key={item.id} movie={item as Movie} />
-          ) : (
-            <TVSeriesCard key={item.id} series={item as TVSeries} />
-          )
-        ))}
-      </div>
-
-      {/* Pagination */}
-      <div className="flex flex-col items-center gap-6 mt-12">
-        <div className="flex items-center gap-2">
-          {/* Previous Button */}
-          <button
-            onClick={() => handlePageChange(page - 1)}
-            disabled={page === 1}
-            className={`p-3 rounded-lg transition-all duration-300 ${
-              page === 1
-                ? 'bg-gray-800 text-gray-500 cursor-not-allowed'
-                : 'bg-gray-700 text-white hover:bg-gray-600'
-            }`}
-            aria-label="Previous page"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          
-          {/* Page Numbers */}
-          <div className="flex gap-2">
-            {renderPageNumbers()}
-          </div>
-          
-          {/* Next Button */}
-          <button
-            onClick={() => handlePageChange(page + 1)}
-            disabled={page === totalPages}
-            className={`p-3 rounded-lg transition-all duration-300 ${
-              page === totalPages
-                ? 'bg-gray-800 text-gray-500 cursor-not-allowed'
-                : 'bg-gray-700 text-white hover:bg-gray-600'
-            }`}
-            aria-label="Next page"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
+        <div className="mb-8 flex flex-wrap items-center gap-2">
+          {sorts.map(s => (
+            <button key={s.id} aria-pressed={sort === s.id} onClick={() => setFilter('sort', s.id === 'popular' ? '' : s.id)} className={cn('chip h-11', sort === s.id && 'chip-on')}>{s.label}</button>
+          ))}
+          <span className="hidden flex-1 lg:block" />
+          {!genreId && (
+            <select className="field max-w-40" value={genre} onChange={e => setFilter('genre', e.target.value)} aria-label={t('Genre')}>
+              <option value="">{t('All genres')}</option>
+              {genres?.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+            </select>
+          )}
+          {!routeYear && (
+            <select className="field" value={year} onChange={e => setFilter('year', e.target.value)} aria-label={t('Year')}>
+              <option value="">{t('Any year')}</option>
+              {years.map(y => <option key={y} value={y}>{y}</option>)}
+            </select>
+          )}
+          <select className="field" value={lang} onChange={e => setFilter('lang', e.target.value)} aria-label={t('Original language')}>
+            <option value="">{t('Any language')}</option>
+            {languages.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+          </select>
+          <select className="field" value={rating} onChange={e => setFilter('rating', e.target.value)} aria-label={t('Rating')}>
+            <option value="">{t('Any rating')}</option>
+            {[8, 7, 6, 5].map(r => <option key={r} value={r}>{t('{n} and up', { n: r })}</option>)}
+          </select>
+          {active && <button className="chip h-11" onClick={() => setParams(sort === 'popular' ? {} : { sort })}>{t('Clear filters')}</button>}
         </div>
-        
-        {/* Page Info */}
-        <div className="text-sm text-gray-400">
-          Page {page} of {totalPages}
-        </div>
+
+        {error ? <ErrorNote onRetry={retry} /> : !items ? <PosterGridSkeleton count={18} /> : items.length === 0 ? (
+          <div className="panel px-6 py-16 text-center"><p className="font-semibold">{t('No titles match these filters.')}</p><p className="muted mt-1">{t('Remove one and try again.')}</p></div>
+        ) : (
+          <>
+            <div className={cn('poster-grid transition-opacity', loading && 'opacity-40')}>
+              {items.map((item: any) => <PosterCard key={item.id} item={item} />)}
+            </div>
+            <Pagination page={page} total={Math.min(data.total_pages, 500)} onChange={p => setFilter('page', p === 1 ? '' : String(p))} />
+          </>
+        )}
       </div>
     </div>
   );
