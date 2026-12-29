@@ -2,7 +2,8 @@ import { t } from '../lib/i18n';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { User, TrendingUp } from 'lucide-react';
-import { motion } from 'framer-motion';
+import AnimatedContent from './reactbits/AnimatedContent';
+import GlareHover from './reactbits/GlareHover';
 import { FavoritePersonButton } from './FavoritePersonButton';
 
 interface PersonCardProps {
@@ -21,18 +22,13 @@ const PersonCard: React.FC<PersonCardProps> = ({ person }) => {
     : null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-      whileHover={{ y: -8 }}
-    >
+    <AnimatedContent distance={28}>
       <Link
         to={`/person/${person.id}`}
         className="group block relative overflow-hidden rounded-2xl bg-gradient-to-br from-gray-900 to-gray-800 transition-all duration-300"
       >
         {/* Image Container */}
-        <div className="relative aspect-[2/3] overflow-hidden bg-gradient-to-br from-gray-800 to-gray-900">
+        <GlareHover width="100%" borderRadius="0px" glareOpacity={0.35} transitionDuration={800} className="!grid aspect-[2/3] border-0 bg-gray-800">
           {imageUrl ? (
             <img
               src={imageUrl}
@@ -68,7 +64,7 @@ const PersonCard: React.FC<PersonCardProps> = ({ person }) => {
               variant="icon"
             />
           </div>
-        </div>
+        </GlareHover>
 
         {/* Info Section */}
         <div className="p-4 space-y-2">
@@ -88,7 +84,7 @@ const PersonCard: React.FC<PersonCardProps> = ({ person }) => {
         {/* Hover Effect Border */}
         <div className="absolute inset-0 rounded-2xl border-2 border-transparent group-hover:border-red-500/50 transition-all duration-300 pointer-events-none" />
       </Link>
-    </motion.div>
+    </AnimatedContent>
   );
 };
 

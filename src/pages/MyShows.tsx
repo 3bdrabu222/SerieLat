@@ -6,6 +6,9 @@ import { progressStore, refreshShow, removeShow, setWatched, showStats, toShowIn
 import { relativeDay, t } from '../lib/i18n';
 import { useTitle } from '../lib/hooks';
 import { PageHeader } from '../components/ui';
+import CountUp from '../components/reactbits/CountUp';
+import ClickSpark from '../components/reactbits/ClickSpark';
+import AnimatedContent from '../components/reactbits/AnimatedContent';
 
 export function MyShows() {
   useTitle(t('My Shows'));
@@ -47,8 +50,8 @@ export function MyShows() {
     <div>
       <PageHeader title={t('My Shows')} subtitle={t('Saved on this device.')}>
         <dl className="flex gap-8">
-          {[[t('Episodes watched'), episodes], [t('Hours'), hours]].map(([label, value]) => (
-            <div key={label} className="flex flex-col-reverse"><dt className="muted text-sm">{label}</dt><dd className="font-display text-4xl leading-none">{value}</dd></div>
+          {([[t('Episodes watched'), episodes], [t('Hours'), hours]] as const).map(([label, value]) => (
+            <div key={label} className="flex flex-col-reverse"><dt className="muted text-sm">{label}</dt><dd className="font-display text-4xl leading-none"><CountUp to={value} duration={1.2} /></dd></div>
           ))}
         </dl>
       </PageHeader>
@@ -58,7 +61,7 @@ export function MyShows() {
             <h2 className="mb-4 font-display text-2xl">{group.title}</h2>
             <ul className="grid gap-4 lg:grid-cols-2">
               {group.items.map(({ show, next, seen, aired, percent }) => (
-                <li key={show.id} className="panel flex gap-4 p-3">
+                <li key={show.id}><AnimatedContent distance={28} className="panel flex h-full gap-4 p-3">
                   <Link to={`/series/${show.id}`} className="w-20 shrink-0 self-start overflow-hidden rounded sm:w-24">
                     {show.poster ? <img src={image(show.poster)} alt={show.title} loading="lazy" className="aspect-[2/3] w-full object-cover" /> : <span className="block aspect-[2/3] bg-gray-200 dark:bg-gray-700" />}
                   </Link>
@@ -76,11 +79,11 @@ export function MyShows() {
                       <div className="h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"><div className="h-full bg-red-600 transition-[width]" style={{ width: `${percent}%` }} /></div>
                       <div className="mt-2 flex min-h-10 items-center justify-between gap-3">
                         <span className="muted text-sm tabular-nums" dir="ltr">{seen} / {aired}</span>
-                        {next && <button onClick={() => setWatched(show, next.season, [next.episode], true)} className="chip"><Check className="h-4 w-4" />{t('Watched it')}</button>}
+                        {next && <ClickSpark sparkColor={['#f4452f', '#ffa294', '#eab308']} sparkCount={12} sparkRadius={34} shape="star" className="!h-auto !w-auto"><button onClick={() => setWatched(show, next.season, [next.episode], true)} className="chip"><Check className="h-4 w-4" />{t('Watched it')}</button></ClickSpark>}
                       </div>
                     </div>
                   </div>
-                </li>
+                </AnimatedContent></li>
               ))}
             </ul>
           </section>

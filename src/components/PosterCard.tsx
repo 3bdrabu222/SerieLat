@@ -6,6 +6,7 @@ import { t } from '../lib/i18n';
 import { AddToFavoriteButton } from './AddToFavoriteButton';
 import { AddToWatchLaterButton } from './AddToWatchLaterButton';
 import { useTrailer } from './Trailer';
+import GlareHover from './reactbits/GlareHover';
 
 interface PosterCardProps {
   item: MediaItem;
@@ -23,7 +24,7 @@ export function PosterCard({ item, badge, caption, showType }: PosterCardProps) 
   return (
     <article className="group relative">
       <Link to={mediaPath(item)} className="block rounded-md">
-        <div className="relative aspect-[2/3] overflow-hidden rounded-md bg-gray-200 dark:bg-gray-800">
+        <GlareHover width="100%" borderRadius="6px" glareOpacity={0.35} transitionDuration={800} className="!grid aspect-[2/3] border-0 bg-gray-200 dark:bg-gray-800">
           {item.poster ? (
             <img
               src={image(item.poster)}
@@ -43,7 +44,7 @@ export function PosterCard({ item, badge, caption, showType }: PosterCardProps) 
               {badge}
             </span>
           )}
-        </div>
+        </GlareHover>
         <h3 className="mt-2.5 line-clamp-2 text-sm font-semibold leading-snug text-gray-900 dark:text-gray-100">{item.title}</h3>
         <p className="mt-1 flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400">
           {item.rating > 0 && (

@@ -24,6 +24,11 @@
   .skeleton { @apply animate-pulse rounded-md bg-gray-200 dark:bg-gray-800; }
   .poster-grid { @apply grid grid-cols-2 gap-x-4 gap-y-7 xs:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6; }
 
+  .spot { --spotlight-card-surface: #fff !important; --spotlight-card-border: rgb(18 15 14 / .1) !important; --spotlight-card-shadow: none !important; }
+  .dark .spot { --spotlight-card-surface: theme('colors.gray.800') !important; --spotlight-card-border: rgb(255 255 255 / .07) !important; }
+  /* Sprocket holes above and below the frames. */
+  .film-strip { @apply bg-gray-950 py-5; background-image: repeating-linear-gradient(90deg, transparent 0 8px, rgb(255 255 255 / .28) 8px 18px, transparent 18px 26px), repeating-linear-gradient(90deg, transparent 0 8px, rgb(255 255 255 / .28) 8px 18px, transparent 18px 26px); background-size: 100% 8px; background-position: 0 6px, 0 calc(100% - 6px); background-repeat: no-repeat; }
+
   /* Break out of the centred container to the viewport edges. */
   .full-bleed { width: var(--page-w, 100vw); margin-inline: calc(50% - var(--page-w, 100vw) / 2); }
   .under-header { margin-top: calc(-1 * (var(--header-h) + 1.5rem)); }

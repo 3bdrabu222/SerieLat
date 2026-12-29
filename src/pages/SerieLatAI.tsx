@@ -3,6 +3,7 @@ import { t } from '../lib/i18n';
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Send, Bot, User, Loader2, Sparkles, Plus, MessageSquare, Trash2, Menu, X } from 'lucide-react';
+import ShinyText from '../components/reactbits/ShinyText';
 import { useAuth } from '../context/AuthContext';
 
 interface Message {
@@ -430,7 +431,7 @@ export function SerieLatAI() {
                 <div className="rounded-xl sm:rounded-2xl px-3 sm:px-4 py-2.5 sm:py-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-md">
                   <div className="flex items-center gap-2">
                     <Loader2 className="w-5 h-5 text-red-600 dark:text-red-400 animate-spin" />
-                    <span className="text-sm text-gray-600 dark:text-gray-400">{t('AI is thinking...')}</span>
+                    <span className="text-sm text-gray-600 dark:text-gray-400"><ShinyText text={t('AI is thinking...')} color="#a1958d" shineColor="#ff6f5b" speed={1.6} /></span>
                   </div>
                 </div>
               </div>

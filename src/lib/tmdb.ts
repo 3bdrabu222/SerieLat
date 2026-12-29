@@ -78,3 +78,6 @@ export async function findTrailer(type: MediaType, id: number): Promise<string |
 
 /** TMDB pages can shift between requests, so the same title may arrive twice. */
 export const uniqueItems = (items: MediaItem[]) => [...new Map(items.map(item => [`${item.type}-${item.id}`, item])).values()];
+
+/** Full-width artwork: the 4K original only goes to screens that can show it. */
+export const backdropSet = (path: string | null) => (path ? `${image(path, 'w1280')} 1920w, ${image(path, 'original')} 3840w` : undefined);

@@ -187,7 +187,7 @@ export function Layout() {
   }, []);
 
   // These pages open with artwork running under the header.
-  const overArt = !scrolled && (pathname === '/' || /^\/(movie|series)\/\d+/.test(pathname));
+  const overArt = !scrolled && (pathname === '/' || /^\/((movie|series)\/\d+|login$|register$)/.test(pathname));
   const navLink = ({ isActive }: { isActive: boolean }) =>
     cn('flex h-10 items-center rounded-md px-3 text-[15px] font-medium transition-colors', isActive ? 'text-red-600 dark:text-red-400' : 'hover:bg-gray-500/20', isActive && overArt && 'text-red-400');
   const popover = 'absolute top-full mt-2 rounded-lg bg-white p-3 text-gray-900 shadow-2xl ring-1 ring-black/5 dark:bg-gray-800 dark:text-gray-100 dark:ring-white/10';
@@ -195,7 +195,7 @@ export function Layout() {
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip pb-16 lg:pb-0">
       <a href="#main" className="btn-primary fixed start-4 top-3 z-[60] -translate-y-20 focus:translate-y-0">{t('Skip to content')}</a>
-      <header className={cn('sticky top-0 z-40 transition-colors duration-300', overArt ? 'text-white' : 'bg-gray-50 dark:bg-gray-900', scrolled && 'shadow-[0_1px_0] shadow-gray-200 dark:shadow-gray-800')}>
+      <header className={cn('sticky top-0 z-40 transition-colors duration-300', overArt ? 'text-white' : 'bg-gray-50 dark:bg-gray-900', pathname === '/tonight' && !scrolled && 'dark:bg-transparent', scrolled && 'shadow-[0_1px_0] shadow-gray-200 dark:shadow-gray-800')}>
         <div className="container mx-auto flex h-16 items-center gap-6 !px-4 sm:!px-6 lg:!px-8">
           <Logo />
           <nav aria-label={t('Main')} className="hidden items-center gap-1 lg:flex">

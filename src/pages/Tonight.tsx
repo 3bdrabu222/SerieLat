@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Info, Loader2, Play, RefreshCw, Star } from 'lucide-react';
 import { image, MediaItem, mediaPath, tmdb, toItem, yearOf } from '../lib/tmdb';
@@ -10,6 +10,11 @@ import { useTrailer } from '../components/Trailer';
 import { useRegion, WhereToWatch } from '../components/WhereToWatch';
 import { AddToWatchLaterButton } from '../components/AddToWatchLaterButton';
 import { ErrorNote, PageHeader } from '../components/ui';
+import AnimatedContent from '../components/reactbits/AnimatedContent';
+import BlurText from '../components/reactbits/BlurText';
+import StarBorder from '../components/reactbits/StarBorder';
+
+const LightRays = lazy(() => import('../components/reactbits/LightRays'));
 
 const times = [
   { id: 'short', label: t('An hour and a half'), min: 60, max: 97 },
@@ -115,7 +120,11 @@ export function Tonight() {
   }, [linkedMood]);
 
   return (
-    <div>
+    <div className="relative isolate">
+      {/* The projector is behind the audience, so its beam falls from above. */}
+      <div className="full-bleed pointer-events-none absolute inset-x-0 -top-24 -z-10 hidden h-[46rem] [mask-image:linear-gradient(#000_55%,transparent)] dark:block">
+        <Suspense fallback={null}><LightRays raysOrigin="top-center" raysColor="#ffb199" lightSpread={0.7} rayLength={2.4} intensity={0.75} glow={0.5} atmosphere={0.25} haze={0.45} noiseAmount={0.08} mouseInfluence={0.18} maxDevicePixelRatio={1.5} /></Suspense>
+      </div>
       <PageHeader title={t('What to watch tonight?')} subtitle={t('Answer three questions and get one suggestion, not a hundred.')} />
       <form className="space-y-7" onSubmit={e => { e.preventDefault(); suggest(); }}>
         <Choices legend={t("What's your mood tonight?")} options={moods} value={mood} onChange={setMood} />
@@ -125,10 +134,10 @@ export function Tonight() {
           <input type="checkbox" checked={streaming} onChange={e => setStreaming(e.target.checked)} className="h-5 w-5 accent-red-600" />
           {t('Only titles I can stream in my country')}
         </label>
-        <button type="submit" disabled={status === 'loading'} className="btn-primary h-14 px-8 text-lg">
+        <StarBorder type="submit" disabled={status === 'loading'} color="#ffffff" trailColor="#ff6f5b" backgroundColor="#d62f1c" borderColor="rgb(255 255 255 / .2)" textColor="#fff" thickness={2} radius={8} stars={2} className="h-14 !px-8 text-lg !font-semibold">
           {status === 'loading' ? <Loader2 className="h-5 w-5 animate-spin" /> : <RefreshCw className="h-5 w-5" />}
           {pick ? t('Suggest another') : t('Pick for me')}
-        </button>
+        </StarBorder>
       </form>
 
       <div ref={result} className="scroll-mt-20 pt-10" aria-live="polite">
@@ -140,12 +149,13 @@ export function Tonight() {
           </div>
         )}
         {pick && status !== 'empty' && status !== 'error' && (
+          <AnimatedContent key={`${pick.type}-${pick.id}`} distance={60} scale={0.96}>
           <div className={cn('grid gap-6 transition-opacity lg:grid-cols-[minmax(0,1fr)_22rem]', status === 'loading' && 'opacity-40')}>
             <article className="relative isolate flex min-h-[480px] items-end overflow-hidden rounded-lg bg-gray-950 p-6 text-white sm:p-10">
               {(pick.backdrop ?? pick.poster) && <img src={image(pick.backdrop ?? pick.poster, 'w1280')} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover object-top" />}
               <div className="absolute inset-0 -z-10 bg-gradient-to-t from-gray-950 via-gray-950/70 to-transparent" />
               <div className="max-w-2xl">
-                <h2 className="font-display text-4xl leading-tight sm:text-6xl">{pick.title}</h2>
+                <h2 className="font-display text-4xl leading-tight sm:text-6xl"><BlurText text={pick.title} trigger="load" effect="focus" delay={120} stepDuration={0.5} /></h2>
                 <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-gray-200">
                   <span className="flex items-center gap-1.5 font-semibold text-white"><Star className="h-4 w-4 fill-yellow-500 text-yellow-500" />{pick.rating.toFixed(1)}</span>
                   <span>{yearOf(pick.date)}</span>
@@ -162,6 +172,7 @@ export function Tonight() {
             </article>
             <WhereToWatch results={pick.details['watch/providers']?.results ?? {}} />
           </div>
+          </AnimatedContent>
         )}
       </div>
     </div>

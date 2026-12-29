@@ -6,6 +6,7 @@ import { useAsync } from '../lib/hooks';
 import { daysUntil, formatDate, formatRuntime, relativeDay, t } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { ErrorNote } from './ui';
+import ClickSpark from './reactbits/ClickSpark';
 
 interface Episode { id: number; episode_number: number; name: string; overview: string; still_path: string | null; air_date: string | null; runtime: number | null }
 
@@ -77,6 +78,7 @@ export function EpisodeTracker({ show, nextEpisode }: EpisodeTrackerProps) {
                   {episode.overview && <p className="muted mt-1 line-clamp-2 text-sm">{episode.overview}</p>}
                 </div>
                 {aired ? (
+                  <ClickSpark disabled={seen} sparkColor={['#f4452f', '#ffa294', '#eab308']} sparkCount={12} sparkRadius={34} shape="star" className="!h-auto !w-auto shrink-0">
                   <button
                     onClick={() => setWatched(show, season, [i + 1], !seen)}
                     aria-pressed={seen}
@@ -85,6 +87,7 @@ export function EpisodeTracker({ show, nextEpisode }: EpisodeTrackerProps) {
                   >
                     <Check className="h-5 w-5" />
                   </button>
+                  </ClickSpark>
                 ) : episode.air_date && <span className="muted shrink-0 text-sm">{relativeDay(episode.air_date)}</span>}
               </li>
             );

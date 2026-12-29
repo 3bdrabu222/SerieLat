@@ -2,7 +2,7 @@ import { tmdbList } from '../lib/tmdb';
 import { useAsync, useTitle } from '../lib/hooks';
 import { t } from '../lib/i18n';
 import { PosterCard, PosterGridSkeleton } from '../components/PosterCard';
-import { ErrorNote, PageHeader } from '../components/ui';
+import { ErrorNote, PageHeader, PosterGrid } from '../components/ui';
 
 export function WhatsOnTV() {
   useTitle(t("What's on TV"));
@@ -16,7 +16,7 @@ export function WhatsOnTV() {
           {[t('Airing Today'), t('This week')].map((title, i) => (
             <section key={title}>
               <h2 className="mb-5 font-display text-3xl">{title}</h2>
-              {data[i].length ? <div className="poster-grid">{data[i].map(item => <PosterCard key={item.id} item={item} />)}</div> : <p className="muted">{t('Nothing scheduled.')}</p>}
+              {data[i].length ? <PosterGrid>{data[i].map(item => <PosterCard key={item.id} item={item} />)}</PosterGrid> : <p className="muted">{t('Nothing scheduled.')}</p>}
             </section>
           ))}
         </div>

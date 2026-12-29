@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Info, Pause, Play, Star } from 'lucide-react';
-import { image, mediaPath, MediaItem, tmdb, tmdbList, yearOf } from '../lib/tmdb';
+import { backdropSet, image, mediaPath, MediaItem, tmdb, tmdbList, yearOf } from '../lib/tmdb';
 import { progressStore, recentStore, setWatched, showStats } from '../lib/store';
 import { useAsync, useTitle } from '../lib/hooks';
 import { isArabic, t } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { moods } from '../lib/moods';
 import { useTrailer } from '../components/Trailer';
+import BlurText from '../components/reactbits/BlurText';
+import Magnet from '../components/reactbits/Magnet';
+import Noise from '../components/reactbits/Noise';
+import ScrollVelocity from '../components/reactbits/ScrollVelocity';
+import SpotlightCard from '../components/reactbits/SpotlightCard';
+import StarBorder from '../components/reactbits/StarBorder';
+import AnimatedContent from '../components/reactbits/AnimatedContent';
 import { ErrorNote, PosterRail, Rail } from '../components/ui';
 
 const SLIDE_MS = 9000;
@@ -40,18 +47,20 @@ function Hero() {
         Math.abs(i - index) <= 1 || i === (index + 1) % slides.length ? (
           <picture key={slide.id}>
             {slide.poster && <source media="(max-width: 640px)" srcSet={image(slide.poster, 'w780')} />}
-            <img src={image(slide.backdrop, 'original')} alt="" className={cn('absolute inset-0 -z-10 h-full w-full object-cover object-top transition-opacity duration-1000', i === index ? 'opacity-100' : 'opacity-0')} />
+            <img src={image(slide.backdrop, 'w1280')} srcSet={backdropSet(slide.backdrop)} sizes="100vw" alt="" className={cn('absolute inset-0 -z-10 h-full w-full object-cover object-top transition-opacity duration-1000', i === index ? 'opacity-100' : 'opacity-0')} />
           </picture>
         ) : null
       ))}
       <div className="scrim-side absolute inset-0 -z-10 max-sm:hidden" />
       <div className="absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-gray-950/80 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 -z-10 h-4/5 bg-gradient-to-t from-gray-950 via-gray-950/60 to-transparent sm:h-1/2 sm:via-gray-950/40" />
+      {/* Film grain, with the odd scratch and speck of an old print. */}
+      <Noise style={{ zIndex: 'auto' }} opacity={0.1} dust={0.3} scratches={0.3} fps={18} />
 
-      <div className="container mx-auto flex h-full flex-col justify-end gap-8 !px-4 pb-8 sm:!px-6 lg:!px-8">
+      <div className="container relative mx-auto flex h-full flex-col justify-end gap-8 !px-4 pb-8 sm:!px-6 lg:!px-8">
         {current && (
           <div key={current.id} className="max-w-2xl">
-            <h1 className="line-clamp-3 font-display text-5xl leading-[1.05] sm:text-7xl">{current.title}</h1>
+            <h1 className={cn('font-display text-5xl leading-[1.05]', current.title.length > 32 ? 'sm:text-6xl' : 'sm:text-7xl')}><BlurText text={current.title} trigger="load" effect="focus" delay={110} stepDuration={0.45} /></h1>
             <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-gray-200">
               {current.rating > 0 && <span className="flex items-center gap-1.5 font-semibold text-white"><Star className="h-4 w-4 fill-yellow-500 text-yellow-500" />{current.rating.toFixed(1)}</span>}
               <span>{yearOf(current.date)}</span>
@@ -59,7 +68,7 @@ function Hero() {
             </p>
             <p className="mt-4 line-clamp-3 max-w-xl text-lg leading-relaxed text-gray-200" dir="auto">{current.overview}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <button onClick={() => { setPaused(true); openTrailer({ title: current.title, media: current }); }} className="btn-primary"><Play className="h-5 w-5 fill-current" />{t('Watch Trailer')}</button>
+              <Magnet padding={50} magnetStrength={4}><button onClick={() => { setPaused(true); openTrailer({ title: current.title, media: current }); }} className="btn-primary"><Play className="h-5 w-5 fill-current" />{t('Watch Trailer')}</button></Magnet>
               <Link to={mediaPath(current)} className="btn-glass"><Info className="h-5 w-5" />{t('Details')}</Link>
             </div>
           </div>
@@ -119,29 +128,53 @@ function ContinueWatching() {
 
 function MoodStrip() {
   return (
-    <section className="flex flex-col gap-6 border-y border-gray-200 py-8 dark:border-gray-800 lg:flex-row lg:items-center lg:justify-between">
-      <div>
+    <AnimatedContent>
+      <section>
         <h2 className="font-display text-3xl sm:text-4xl">{t("What's your mood tonight?")}</h2>
         <p className="muted mt-1">{t("Choose one and we'll pick a single title for you.")}</p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {moods.map(({ id, label, icon: Icon }) => (
-          <Link key={id} to={`/tonight?mood=${id}`} className="chip h-12 text-base"><Icon className="h-5 w-5 text-red-600 dark:text-red-400" />{label}</Link>
-        ))}
-      </div>
-    </section>
+        <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {moods.map(({ id, label, icon: Icon }) => (
+            <Link key={id} to={`/tonight?mood=${id}`} className="group rounded-lg">
+              <SpotlightCard spotlightColor="#f4452f" intensity={0.4} borderGlow={0.9} spotlightSize={220} proximity={140} className="spot flex h-full min-h-28 flex-col justify-between gap-4 !rounded-lg !p-5">
+                <Icon className="h-7 w-7 text-red-600 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-125 dark:text-red-400" />
+                <span className="font-display text-xl leading-tight sm:text-2xl">{label}</span>
+              </SpotlightCard>
+            </Link>
+          ))}
+        </div>
+      </section>
+    </AnimatedContent>
+  );
+}
+
+function FilmStrip({ frames }: { frames: MediaItem[] }) {
+  return (
+    <span className="film-strip flex shrink-0">
+      {frames.map(f => <img key={f.id} src={image(f.backdrop, 'w300')} alt="" loading="lazy" className="me-2 h-24 w-40 shrink-0 rounded-sm object-cover blur-[3px] sm:h-28 sm:w-48" />)}
+    </span>
   );
 }
 
 function QuizBanner() {
+  const { data } = useAsync(() => tmdbList('/discover/movie', { sort_by: 'vote_count.desc' }, 'movie'), []);
+  const frames = (data ?? []).filter(f => f.backdrop);
   return (
-    <Link to="/guess" className="group flex flex-wrap items-center justify-between gap-6 rounded-lg bg-red-600 p-6 text-white transition-colors hover:bg-red-700 sm:p-10">
-      <div>
-        <h2 className="font-display text-3xl sm:text-4xl">{t('Can you name the film from one blurred frame?')}</h2>
-        <p className="mt-1 text-white/90">{t('Ten frames. The faster you answer, the more you score.')}</p>
-      </div>
-      <span className="btn bg-white text-gray-900">{t('Start playing')}</span>
-    </Link>
+    <AnimatedContent>
+      <section className="full-bleed relative isolate flex min-h-[26rem] items-center justify-center overflow-hidden bg-gray-950 px-4 py-12 text-white">
+        {/* Two reels running opposite ways; scrolling the page speeds them up. */}
+        {frames.length > 0 && (
+          <div dir="ltr" aria-hidden="true" className="absolute inset-0 -z-10 flex -rotate-3 scale-110 flex-col justify-center opacity-60">
+            <ScrollVelocity velocity={35} numCopies={4} texts={[<FilmStrip key="a" frames={frames.slice(0, 10)} />, <FilmStrip key="b" frames={frames.slice(10)} />, <FilmStrip key="c" frames={frames.slice(4, 14)} />]} />
+          </div>
+        )}
+        <div className="absolute inset-0 -z-10" style={{ background: 'radial-gradient(ellipse at center, rgb(10 8 7 / .92) 20%, rgb(10 8 7 / .35) 75%)' }} />
+        <div className="max-w-2xl text-center">
+          <h2 className="font-display text-4xl leading-tight sm:text-5xl">{t('Can you name the film from one blurred frame?')}</h2>
+          <p className="mb-8 mt-2 text-lg text-gray-200">{t('Ten frames. The faster you answer, the more you score.')}</p>
+          <StarBorder as={Link} to="/guess" color="#ffffff" trailColor="#ff6f5b" backgroundColor="#d62f1c" borderColor="rgb(255 255 255 / .2)" textColor="#fff" thickness={2} radius={8} stars={2} sparkle className="!px-8 text-lg !font-semibold">{t('Start playing')}</StarBorder>
+        </div>
+      </section>
+    </AnimatedContent>
   );
 }
 

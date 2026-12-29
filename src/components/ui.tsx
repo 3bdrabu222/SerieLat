@@ -1,4 +1,4 @@
-import { ReactNode, useRef } from 'react';
+import { Children, ReactNode, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { isArabic, t } from '../lib/i18n';
@@ -6,12 +6,14 @@ import { MediaItem } from '../lib/tmdb';
 import { useAsync } from '../lib/hooks';
 import { cn } from '../lib/utils';
 import { PosterCard, PosterSkeleton } from './PosterCard';
+import AnimatedContent from './reactbits/AnimatedContent';
+import BlurText from './reactbits/BlurText';
 
 export function PageHeader({ title, subtitle, children }: { title: ReactNode; subtitle?: ReactNode; children?: ReactNode }) {
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 pt-4">
       <div>
-        <h1 className="font-display text-4xl leading-tight text-gray-900 dark:text-white sm:text-5xl">{title}</h1>
+        <h1 className="font-display text-4xl leading-tight text-gray-900 dark:text-white sm:text-5xl">{typeof title === 'string' ? <BlurText key={title} text={title} delay={90} distance={24} /> : title}</h1>
         {subtitle && <p className="muted mt-2 max-w-2xl text-base">{subtitle}</p>}
       </div>
       {children}
@@ -37,6 +39,7 @@ export function Rail({ title, to, children }: { title: ReactNode; to?: string; c
     el?.scrollBy({ left: direction * (isArabic ? -1 : 1) * el.clientWidth * 0.85, behavior: 'smooth' });
   };
   return (
+    <AnimatedContent>
     <section>
       <div className="mb-4 flex items-center justify-between gap-4">
         <h2 className="font-display text-2xl text-gray-900 dark:text-white sm:text-3xl">{title}</h2>
@@ -54,6 +57,7 @@ export function Rail({ title, to, children }: { title: ReactNode; to?: string; c
         {children}
       </div>
     </section>
+    </AnimatedContent>
   );
 }
 
@@ -89,6 +93,15 @@ export function PosterRail({ title, to, load, deps = [], ranked, showType }: Pos
             </div>
           ))}
     </Rail>
+  );
+}
+
+/** Poster grid whose cards rise into place, row by row, as they are scrolled to. */
+export function PosterGrid({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn('poster-grid', className)}>
+      {Children.map(children, (child, i) => <AnimatedContent distance={28} delay={(i % 6) * 0.05}>{child}</AnimatedContent>)}
+    </div>
   );
 }
 

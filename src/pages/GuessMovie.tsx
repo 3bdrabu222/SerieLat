@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { image, MediaItem, mediaPath, tmdbList } from '../lib/tmdb';
@@ -7,6 +7,9 @@ import { t } from '../lib/i18n';
 import { useAsync, useTitle } from '../lib/hooks';
 import { cn } from '../lib/utils';
 import { ErrorNote, PageHeader } from '../components/ui';
+import ClickSpark, { ClickSparkHandle } from '../components/reactbits/ClickSpark';
+import CountUp from '../components/reactbits/CountUp';
+import Noise from '../components/reactbits/Noise';
 
 const ROUNDS = 10;
 const REVEAL_SECONDS = 15;
@@ -42,6 +45,7 @@ export function GuessMovie() {
   const [guess, setGuess] = useState<MediaItem | null>(null);
   const [ready, setReady] = useState(false);
   const best = quizBestStore.use();
+  const sparks = useRef<ClickSparkHandle>(null);
 
   const current = rounds?.[round];
   const finished = round >= ROUNDS;
@@ -63,6 +67,7 @@ export function GuessMovie() {
     if (option.id === current!.answer.id) {
       setScore(s => s + points);
       setCorrect(c => c + 1);
+      sparks.current?.spark();
     }
   };
   const next = () => { setGuess(null); setElapsed(0); setReady(false); setRound(r => r + 1); };
@@ -74,7 +79,7 @@ export function GuessMovie() {
     return (
       <div className="panel mx-auto mt-6 max-w-xl px-6 py-14 text-center">
         <h1 className="font-display text-3xl">{correct >= 8 ? t("You've clearly seen everything") : correct >= 5 ? t('Good eye') : t('Time for a film night')}</h1>
-        <p className="mt-4 font-display text-8xl leading-none text-red-600 dark:text-red-400">{score}</p>
+        <p className="mt-4 font-display text-8xl leading-none text-red-600 dark:text-red-400"><CountUp to={score} mode="roll" duration={1.6} trigger="load" /></p>
         <p className="muted mt-3">{t('{n} of {total} correct', { n: correct, total: ROUNDS })} · {t('Best score: {n}', { n: Math.max(best, score) })}</p>
         <button onClick={restart} className="btn-primary mt-8">{t('Play again')}</button>
       </div>
@@ -87,6 +92,7 @@ export function GuessMovie() {
       <PageHeader title={t('Guess the Movie')} subtitle={t('The frame sharpens with time, and the points drop with it.')}>
         <p className="text-lg font-semibold tabular-nums">{t('Score: {n}', { n: score })} <span className="muted ms-3 font-normal">{t('Frame {n} of {total}', { n: round + 1, total: ROUNDS })}</span></p>
       </PageHeader>
+      <ClickSpark ref={sparks} sparkColor={['#f4452f', '#ffffff', '#eab308']} sparkCount={36} sparkSize={22} sparkRadius={240} sparkWidth={3} duration={1100} shape="streak" gravity={0.4}>
       <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-lg bg-gray-950">
         {current && !loading && (
           <img
@@ -100,7 +106,9 @@ export function GuessMovie() {
         )}
         {!ready && <Loader2 className="absolute h-10 w-10 animate-spin text-red-500" />}
         {ready && !guess && <span className="absolute end-4 top-4 rounded-md bg-gray-950/80 px-3 pt-2 pb-1 font-display text-2xl leading-none text-white">{points}</span>}
+        <Noise style={{ zIndex: 'auto' }} opacity={0.14} dust={0.4} scratches={0.4} fps={18} />
       </div>
+      </ClickSpark>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {current?.options.map(option => {
           const isAnswer = option.id === current.answer.id;

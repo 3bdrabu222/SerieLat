@@ -4,7 +4,7 @@ import { useAsync, useTitle } from '../lib/hooks';
 import { t } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { PosterCard, PosterGridSkeleton } from '../components/PosterCard';
-import { ErrorNote, PageHeader } from '../components/ui';
+import { ErrorNote, PageHeader, PosterGrid } from '../components/ui';
 
 const tabs = [{ id: 'all', label: t('All') }, { id: 'movie', label: t('Movies') }, { id: 'tv', label: t('TV Shows') }] as const;
 
@@ -21,7 +21,7 @@ export function TrendingThisWeek() {
         </div>
       </PageHeader>
       {error ? <ErrorNote onRetry={retry} /> : loading || !data ? <PosterGridSkeleton count={18} /> : (
-        <div className="poster-grid">{data.map((item, i) => <PosterCard key={`${item.type}-${item.id}`} item={item} badge={i + 1} showType={tab === 'all'} />)}</div>
+        <PosterGrid>{data.map((item, i) => <PosterCard key={`${item.type}-${item.id}`} item={item} badge={i + 1} showType={tab === 'all'} />)}</PosterGrid>
       )}
     </div>
   );

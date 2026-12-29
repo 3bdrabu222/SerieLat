@@ -1,9 +1,12 @@
+import { lazy, Suspense } from 'react';
 import { useTitle } from '../lib/hooks';
 import { t } from '../lib/i18n';
 import { useState, FormEvent, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { LogIn } from 'lucide-react';
+
+const LightRays = lazy(() => import('../components/reactbits/LightRays'));
 
 export const Login = () => {
   useTitle(t('Login'));
@@ -48,8 +51,9 @@ export const Login = () => {
   };
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4">
-      <div className="max-w-md w-full bg-gray-800 rounded-2xl p-8">
+    <div className="full-bleed under-header relative isolate flex min-h-[90vh] items-center justify-center overflow-hidden bg-gray-950 px-4 pb-12 pt-24">
+      <div className="absolute inset-0 -z-10"><Suspense fallback={null}><LightRays raysOrigin="top-center" raysColor="#ff8a70" lightSpread={0.8} rayLength={2.6} intensity={0.95} glow={0.5} atmosphere={0.25} haze={0.45} noiseAmount={0.08} mouseInfluence={0.2} maxDevicePixelRatio={1.5} /></Suspense></div>
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-gray-800/80 p-8 backdrop-blur-md">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-red-600 rounded-full mb-4">
             <LogIn size={32} className="text-white" />

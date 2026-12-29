@@ -4,7 +4,7 @@ import { useAsync, useTitle } from '../lib/hooks';
 import { t } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { PosterCard, PosterGridSkeleton } from '../components/PosterCard';
-import { ErrorNote, PageHeader, Pagination } from '../components/ui';
+import { ErrorNote, PageHeader, Pagination, PosterGrid } from '../components/ui';
 
 const sorts = [
   { id: 'popular', label: t('Most popular') },
@@ -113,9 +113,9 @@ export function Discover({ mediaType }: { mediaType: MediaType }) {
           <div className="panel px-6 py-16 text-center"><p className="font-semibold">{t('No titles match these filters.')}</p><p className="muted mt-1">{t('Remove one and try again.')}</p></div>
         ) : (
           <>
-            <div className={cn('poster-grid transition-opacity', loading && 'opacity-40')}>
+            <PosterGrid className={cn('transition-opacity', loading && 'opacity-40')}>
               {items.map((item: any) => <PosterCard key={item.id} item={item} />)}
-            </div>
+            </PosterGrid>
             <Pagination page={page} total={Math.min(data.total_pages, 500)} onChange={p => setFilter('page', p === 1 ? '' : String(p))} />
           </>
         )}

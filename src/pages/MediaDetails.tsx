@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Check, Play, Share2, Star, User } from 'lucide-react';
-import { image, MediaItem, MediaType, tmdb, toItem, yearOf } from '../lib/tmdb';
+import { backdropSet, image, MediaItem, MediaType, tmdb, toItem, yearOf } from '../lib/tmdb';
 import { addRecent, refreshShow, toShowInfo } from '../lib/store';
 import { useAsync, useTitle } from '../lib/hooks';
 import { formatDate, formatRuntime, isArabic, t, TMDB_LANG } from '../lib/i18n';
@@ -12,6 +12,12 @@ import { AddToFavoriteButton } from '../components/AddToFavoriteButton';
 import { AddToWatchLaterButton } from '../components/AddToWatchLaterButton';
 import { PosterCard } from '../components/PosterCard';
 import { ErrorNote, Rail } from '../components/ui';
+import AnimatedContent from '../components/reactbits/AnimatedContent';
+import BlurText from '../components/reactbits/BlurText';
+import CountUp from '../components/reactbits/CountUp';
+import Magnet from '../components/reactbits/Magnet';
+import Noise from '../components/reactbits/Noise';
+import TiltedCard from '../components/reactbits/TiltedCard';
 
 async function loadDetails(type: MediaType, id: string) {
   const data = await tmdb(`/${type}/${id}`, {
@@ -109,17 +115,18 @@ export function MediaDetails({ type }: { type: MediaType }) {
   return (
     <div className="space-y-12">
       <section className="full-bleed under-header relative isolate flex min-h-[600px] items-end overflow-hidden bg-gray-950 text-white lg:min-h-[680px]">
-        {item.backdrop && <img src={image(item.backdrop, 'original')} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover object-top" />}
+        {item.backdrop && <img src={image(item.backdrop, 'w1280')} srcSet={backdropSet(item.backdrop)} sizes="100vw" alt="" className="absolute inset-0 -z-10 h-full w-full object-cover object-top" />}
         <div className="scrim-side absolute inset-0 -z-10" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-gray-950 via-gray-950/50 to-gray-950/30" />
-        <div className="container mx-auto flex items-end gap-10 !px-4 pb-10 pt-32 sm:!px-6 lg:!px-8">
-          {item.poster && <img src={image(item.poster, 'w500')} alt="" className="hidden w-64 shrink-0 rounded-lg shadow-2xl md:block" />}
+        <Noise style={{ zIndex: 'auto' }} opacity={0.09} dust={0.2} scratches={0.2} fps={18} />
+        <div className="container relative mx-auto flex items-end gap-10 !px-4 pb-10 pt-32 sm:!px-6 lg:!px-8">
+          {item.poster && <div className="hidden shrink-0 md:block"><TiltedCard key={item.id} imageSrc={image(item.poster, 'w500')} altText="" containerWidth={256} containerHeight={384} imageWidth={256} imageHeight={384} radius={10} rotateAmplitude={14} scaleOnHover={1.04} glare={0.7} showTooltip={false} /></div>}
           <div className="min-w-0 max-w-3xl">
-            <h1 className="font-display text-5xl leading-[1.05] sm:text-6xl">{item.title}</h1>
+            <h1 className="font-display text-5xl leading-[1.05] sm:text-6xl"><BlurText key={item.id} text={item.title} trigger="load" effect="focus" delay={110} stepDuration={0.45} /></h1>
             {data.tagline && <p className="mt-2 text-lg text-gray-300" dir="auto">{data.tagline}</p>}
             <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-gray-200">
               {item.rating > 0 && (
-                <span className="flex items-center gap-1.5"><Star className="h-5 w-5 fill-yellow-500 text-yellow-500" /><strong className="text-lg text-white">{item.rating.toFixed(1)}</strong><span className="text-sm">{t('({n} votes)', { n: data.vote_count.toLocaleString('en-US') })}</span></span>
+                <span className="flex items-center gap-1.5"><Star className="h-5 w-5 fill-yellow-500 text-yellow-500" /><strong className="text-lg text-white"><CountUp to={item.rating} decimals={1} duration={1.4} trigger="load" /></strong><span className="text-sm">{t('({n} votes)', { n: data.vote_count.toLocaleString('en-US') })}</span></span>
               )}
               <span>{yearOf(item.date)}</span>
               {isMovie ? <span>{formatRuntime(data.runtime)}</span> : <><span>{t('Seasons: {n}', { n: data.number_of_seasons })}</span><span>{t('Episodes: {n}', { n: data.number_of_episodes })}</span></>}
@@ -130,7 +137,7 @@ export function MediaDetails({ type }: { type: MediaType }) {
               ))}
             </div>
             <div className="mt-6 flex flex-wrap gap-3">
-              <button onClick={() => openTrailer({ title: item.title, media: item })} className="btn-primary"><Play className="h-5 w-5 fill-current" />{t('Watch Trailer')}</button>
+              <Magnet padding={50} magnetStrength={4}><button onClick={() => openTrailer({ title: item.title, media: item })} className="btn-primary"><Play className="h-5 w-5 fill-current" />{t('Watch Trailer')}</button></Magnet>
               <AddToWatchLaterButton itemId={id} title={item.title} poster={item.poster ?? ''} mediaType={type} overview={item.overview} rating={item.rating} releaseDate={item.date} />
               <AddToFavoriteButton movieId={id} movieTitle={item.title} moviePoster={item.poster ?? undefined} movieOverview={item.overview} movieRating={item.rating} movieReleaseDate={item.date} movieType={type} />
               <ShareButton title={item.title} />
@@ -142,10 +149,10 @@ export function MediaDetails({ type }: { type: MediaType }) {
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-12">
           {item.overview && (
-            <section>
+            <AnimatedContent>
               <h2 className="mb-3 font-display text-3xl">{t('Overview')}</h2>
               <p className="max-w-[70ch] text-lg leading-relaxed text-gray-700 dark:text-gray-300" dir="auto">{item.overview}</p>
-            </section>
+            </AnimatedContent>
           )}
           {cast.length > 0 && (
             <Rail title={t('Cast')}>
