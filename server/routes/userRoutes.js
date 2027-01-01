@@ -9,6 +9,8 @@ import {
   changePassword,
   deleteAccount
 } from '../controllers/userController.js';
+import { getProgress, saveProgress } from '../controllers/progressController.js';
+import { getAlerts, saveAlerts, sendSample } from '../controllers/alertsController.js';
 
 const router = express.Router();
 
@@ -17,6 +19,11 @@ router.get('/profile', authMiddleware, getProfile);
 router.put('/profile', authMiddleware, updateProfile);
 router.post('/change-password', authMiddleware, changePassword);
 router.delete('/delete-account', authMiddleware, deleteAccount);
+router.get('/progress', authMiddleware, getProgress);
+router.put('/progress', authMiddleware, saveProgress);
+router.get('/alerts', authMiddleware, getAlerts);
+router.put('/alerts', authMiddleware, saveAlerts);
+router.post('/alerts/sample', authMiddleware, sendSample);
 
 // Admin only routes
 router.get('/admin/users', authMiddleware, roleMiddleware('admin'), getAllUsers);

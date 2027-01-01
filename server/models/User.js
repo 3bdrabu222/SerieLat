@@ -35,6 +35,21 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false
     },
+    // Email alerts; the dates are days in Riyadh, such as 2027-01-31
+    alerts: {
+      episodes: Boolean,
+      movies: Boolean,
+      genres: { type: [Number], default: undefined },
+      lang: String,
+      // Opens the stop and confirm links in the emails. Never sent to the browser.
+      key: { type: String, index: { unique: true, sparse: true } },
+      since: String,
+      moviesSince: String,
+      day: String,
+      sentOn: String,
+      sampledOn: String,
+      askedAt: Date
+    },
     favorite_people: [{
       id: { type: String, required: true },
       name: { type: String, required: true },

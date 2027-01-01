@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { leaveProgress, startSync } from '../lib/progressSync';
 import axiosClient, { SESSION_ENDED } from '../api/axiosClient';
 
 interface User {
@@ -34,6 +35,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => window.removeEventListener(SESSION_ENDED, signOut);
   }, []);
 
+  const userId = user?.id;
+  useEffect(() => (userId ? startSync(userId) : undefined), [userId]);
+
   const checkAuth = async () => {
     try {
       const token = localStorage.getItem('accessToken');
@@ -66,6 +70,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const logout = async () => {
+    if (user) await leaveProgress(user.id);
     try {
       await axiosClient.post('/auth/logout');
     } catch (error) {

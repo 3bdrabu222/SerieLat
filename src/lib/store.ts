@@ -11,8 +11,15 @@ function createStore<T>(key: string, initial: T) {
   const listeners = new Set<() => void>();
   const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
   const get = () => value;
+  // Another tab changed it: an old copy here would otherwise overwrite that
+  window.addEventListener('storage', e => {
+    if (e.key !== key && e.key !== null) return;
+    try { value = e.newValue ? JSON.parse(e.newValue) : initial; } catch { return; }
+    listeners.forEach(fn => fn());
+  });
   return {
     get,
+    subscribe,
     set(next: T) {
       value = next;
       try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* storage full or blocked */ }
@@ -51,6 +58,8 @@ export interface ShowProgress {
 export type ShowInfo = Omit<ShowProgress, 'watched' | 'updatedAt'>;
 
 export const progressStore = createStore<Record<string, ShowProgress>>('serielat:progress', {});
+/** Whose account the list was last matched with, and each show's version then. */
+export const syncedStore = createStore<{ owner: string; versions: Record<string, number> }>('serielat:progress-synced', { owner: '', versions: {} });
 
 export function toShowInfo(raw: any): ShowInfo {
   const last = raw.last_episode_to_air;

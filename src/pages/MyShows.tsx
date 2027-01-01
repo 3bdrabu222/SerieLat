@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Trash2 } from 'lucide-react';
+import { Bell, Check, Trash2 } from 'lucide-react';
 import { image, tmdb } from '../lib/tmdb';
 import { progressStore, refreshShow, removeShow, setWatched, showStats, toShowInfo } from '../lib/store';
 import { relativeDay, t } from '../lib/i18n';
+import { useAuth } from '../context/AuthContext';
 import { useTitle } from '../lib/hooks';
 import { PageHeader } from '../components/ui';
 import CountUp from '../components/reactbits/CountUp';
@@ -12,17 +13,19 @@ import AnimatedContent from '../components/reactbits/AnimatedContent';
 
 export function MyShows() {
   useTitle(t('My Shows'));
+  const { isAuthenticated } = useAuth();
   const progress = progressStore.use();
+  const followed = Object.keys(progress).length;
   const [upcoming, setUpcoming] = useState<Record<number, any>>({});
 
-  // Once per visit: pick up newly aired episodes and the next air date.
+  // Once per visit, and when the account's shows arrive: pick up newly aired episodes and the next air date.
   useEffect(() => {
     Object.values(progressStore.get()).forEach(show =>
       tmdb(`/tv/${show.id}`).then(raw => {
         refreshShow(toShowInfo(raw));
         if (raw.next_episode_to_air) setUpcoming(u => ({ ...u, [show.id]: raw.next_episode_to_air }));
       }, () => {}));
-  }, []);
+  }, [followed]);
 
   const shows = Object.values(progress).map(show => ({ show, ...showStats(show) })).sort((a, b) => b.show.updatedAt - a.show.updatedAt);
   const episodes = shows.reduce((n, s) => n + s.seen, 0);
@@ -48,7 +51,9 @@ export function MyShows() {
 
   return (
     <div>
-      <PageHeader title={t('My Shows')} subtitle={t('Saved on this device.')}>
+      <PageHeader title={t('My Shows')} subtitle={isAuthenticated
+        ? <>{t('Saved in your account, on all your devices.')} <Link to="/settings?tab=alerts" className="inline-flex items-center gap-1.5 font-semibold text-red-600 hover:underline dark:text-red-400"><Bell className="h-4 w-4" />{t('Email me about new episodes')}</Link></>
+        : <>{t('Saved on this device only.')} <Link to="/login" className="font-semibold text-red-600 hover:underline dark:text-red-400">{t('Sign in to keep it in your account')}</Link></>}>
         <dl className="flex gap-8">
           {([[t('Episodes watched'), episodes], [t('Hours'), hours]] as const).map(([label, value]) => (
             <div key={label} className="flex flex-col-reverse"><dt className="muted text-sm">{label}</dt><dd className="font-display text-4xl leading-none"><CountUp to={value} duration={1.2} /></dd></div>

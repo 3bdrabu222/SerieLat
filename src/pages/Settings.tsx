@@ -2,9 +2,10 @@ import { useTitle } from '../lib/hooks';
 import { t, setLanguage } from '../lib/i18n';
 import axiosClient from '../api/axiosClient';
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  Bell,
   User,
   Shield,
   Globe,
@@ -33,16 +34,17 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { AlertSettings } from '../components/AlertSettings';
 import { UsernameField } from '../components/UsernameField';
 
-type SettingsTab = 'profile' | 'privacy' | 'appearance' | 'language' | 'about';
+type SettingsTab = 'profile' | 'alerts' | 'privacy' | 'appearance' | 'language' | 'about';
 
 export function Settings() {
   useTitle(t('Settings'));
   const navigate = useNavigate();
   const { user, logout, updateProfile } = useAuth();
   
-  const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
+  const [activeTab, setActiveTab] = useState<SettingsTab>(useSearchParams()[0].get('tab') === 'alerts' ? 'alerts' : 'profile');
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   
@@ -137,6 +139,7 @@ export function Settings() {
 
   const tabs = [
     { id: 'profile', label: t('Profile'), icon: User },
+    { id: 'alerts', label: t('Email alerts'), icon: Bell },
     { id: 'privacy', label: t('Privacy & Security'), icon: Shield },
     { id: 'appearance', label: t('Appearance'), icon: Palette },
     { id: 'language', label: t('Language'), icon: Globe },
@@ -257,6 +260,8 @@ export function Settings() {
                   </div>
                 </div>
               )}
+
+              {activeTab === 'alerts' && <AlertSettings />}
 
               {/* Privacy Tab */}
               {activeTab === 'privacy' && (

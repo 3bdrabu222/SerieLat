@@ -36,6 +36,7 @@ const Login = page(() => import('./pages/Login'), 'Login');
 const Register = page(() => import('./pages/Register'), 'Register');
 const ForgotPassword = page(() => import('./pages/PasswordReset'), 'ForgotPassword');
 const ResetPassword = page(() => import('./pages/PasswordReset'), 'ResetPassword');
+const AlertLink = page(() => import('./pages/AlertLink'), 'AlertLink');
 const Profile = page(() => import('./pages/Profile'), 'Profile');
 const Favorites = page(() => import('./pages/Favorites'), 'Favorites');
 const WatchLater = page(() => import('./pages/WatchLater'), 'WatchLater');
@@ -95,6 +96,7 @@ function App() {
                   <Route path="register" element={<Register />} />
                   <Route path="forgot-password" element={<ForgotPassword />} />
                   <Route path="reset-password/:token" element={<ResetPassword />} />
+                  <Route path="alerts/:key" element={<AlertLink />} />
                   <Route path="profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
                   <Route path="favorites" element={<ProtectedRoute><Favorites /></ProtectedRoute>} />
                   <Route path="watch-later" element={<ProtectedRoute><WatchLater /></ProtectedRoute>} />

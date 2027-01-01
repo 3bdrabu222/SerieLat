@@ -205,8 +205,8 @@ export const resetPassword = async (req, res) => {
     // Hash new password
     const hashed = await bcrypt.hash(password, 10);
 
-    // Update user password
-    await User.findByIdAndUpdate(resetToken.user, { password: hashed });
+    // Update user password. The link came by email, so the address is theirs too.
+    await User.findByIdAndUpdate(resetToken.user, { password: hashed, isVerified: true });
 
     loginGuard.clear(String(resetToken.user));
 

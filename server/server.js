@@ -8,6 +8,8 @@ import userRoutes from './routes/userRoutes.js';
 import favoritesRoutes from './routes/favoritesRoutes.js';
 import watchLaterRoutes from './routes/watchLaterRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
+import { useAlertLink } from './controllers/alertsController.js';
+import { startAlerts } from './services/alertService.js';
 
 // Load environment variables
 dotenv.config();
@@ -26,12 +28,14 @@ app.use(cookieParser());
 
 // Connect to MongoDB
 connectDB();
+startAlerts();
 
 // Routes
 app.use('/api/auth', requireDB, authRoutes);
 app.use('/api/user', requireDB, userRoutes);
 app.use('/api/favorites', requireDB, favoritesRoutes);
 app.use('/api/watchlater', requireDB, watchLaterRoutes);
+app.post('/api/alerts/link', requireDB, useAlertLink);
 app.use('/api/chat', chatRoutes);
 
 // Health check

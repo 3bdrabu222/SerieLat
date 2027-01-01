@@ -1,6 +1,7 @@
 import { User } from '../models/User.js';
 import { Favorite } from '../models/Favorite.js';
 import { WatchLater } from '../models/WatchLater.js';
+import { ShowProgress } from '../models/ShowProgress.js';
 import { RefreshToken } from '../models/RefreshToken.js';
 import { duplicateProblem, normalizeUsername, publicUser, usernameProblem } from '../services/accountService.js';
 import bcrypt from 'bcryptjs';
@@ -106,6 +107,7 @@ export const deleteUser = async (req, res) => {
     await Promise.all([
       Favorite.deleteMany({ user: id }),
       WatchLater.deleteMany({ user: id }),
+      ShowProgress.deleteMany({ user: id }),
       RefreshToken.deleteMany({ user: id })
     ]);
 
@@ -175,6 +177,7 @@ export const deleteAccount = async (req, res) => {
     await Promise.all([
       Favorite.deleteMany({ user: userId }),
       WatchLater.deleteMany({ user: userId }),
+      ShowProgress.deleteMany({ user: userId }),
       RefreshToken.deleteMany({ user: userId })
     ]);
 
