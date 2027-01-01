@@ -25,6 +25,7 @@ export const Profile = () => {
             </div>
 
             <h1 className="text-3xl font-bold text-white mb-2">{user.name}</h1>
+            {user.username && <p className="text-gray-300"><bdi dir="ltr">@{user.username}</bdi></p>}
             <p className="text-gray-400 mb-8">{t('Member Profile')}</p>
 
             {/* Info Cards */}

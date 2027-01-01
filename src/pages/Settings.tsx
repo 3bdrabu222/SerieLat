@@ -33,13 +33,14 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { UsernameField } from '../components/UsernameField';
 
 type SettingsTab = 'profile' | 'privacy' | 'appearance' | 'language' | 'about';
 
 export function Settings() {
   useTitle(t('Settings'));
   const navigate = useNavigate();
-  const { user, logout, updateName } = useAuth();
+  const { user, logout, updateProfile } = useAuth();
   
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
   const [isSaving, setIsSaving] = useState(false);
@@ -47,6 +48,7 @@ export function Settings() {
   
   // Profile Settings
   const [name, setName] = useState(user?.name || '');
+  const [username, setUsername] = useState(user?.username || '');
   const [saveError, setSaveError] = useState('');
   
   // Password Change
@@ -86,7 +88,7 @@ export function Settings() {
     setIsSaving(true);
     setSaveError('');
     try {
-      await updateName(name.trim());
+      await updateProfile({ name: name.trim(), username: username || undefined });
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (error: any) {
@@ -232,6 +234,13 @@ export function Settings() {
                           className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all text-gray-900 dark:text-white"
                         />
                       </div>
+                      <UsernameField
+                        value={username}
+                        onChange={setUsername}
+                        current={user?.username}
+                        labelClass="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                        inputClass="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all text-gray-900 dark:text-white"
+                      />
                       <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                           {t('Email Address')}
@@ -567,7 +576,7 @@ export function Settings() {
               {activeTab === 'profile' && <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700 flex items-center gap-4">
                 <button
                   onClick={handleSaveSettings}
-                  disabled={isSaving || !name.trim() || name.trim() === user?.name}
+                  disabled={isSaving || !name.trim() || (!username && !!user?.username) || (name.trim() === user?.name && username === (user?.username || ''))}
                   className="flex items-center gap-2 px-8 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-semibold transition-all disabled:opacity-50"
                 >
                   {isSaving ? (

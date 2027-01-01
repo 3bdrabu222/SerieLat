@@ -4,6 +4,8 @@ import crypto from 'crypto';
 import { User } from '../models/User.js';
 import { RefreshToken } from '../models/RefreshToken.js';
 import { PasswordResetToken } from '../models/PasswordResetToken.js';
+import { duplicateProblem, normalizeUsername, publicUser, usernameProblem } from '../services/accountService.js';
+import { loginGuard } from '../middlewares/loginGuard.js';
 import { sendPasswordResetEmail } from '../services/emailService.js';
 
 // Helper functions
@@ -30,6 +32,7 @@ const setRefreshCookie = (res, token) => {
 export const register = async (req, res) => {
   try {
     const { name, email, password } = req.body;
+    const username = normalizeUsername(req.body.username);
 
     // Validation
     if (![name, email, password].every(v => typeof v === 'string' && v.trim())) {
@@ -46,12 +49,18 @@ export const register = async (req, res) => {
       return res.status(400).json({ message: 'Email already registered' });
     }
 
+    const problem = await usernameProblem(username);
+    if (problem) {
+      return res.status(400).json({ message: problem });
+    }
+
     // Hash password
     const hashed = await bcrypt.hash(password, 10);
 
     // Sign-up always creates a normal user. Admins are made with scripts/createAdmin.js
     const user = await User.create({
       name,
+      username,
       email,
       password: hashed,
       role: 'user',
@@ -63,31 +72,51 @@ export const register = async (req, res) => {
       email: user.email
     });
   } catch (err) {
+    const duplicate = duplicateProblem(err);
+    if (duplicate) return res.status(400).json({ message: duplicate });
     console.error('Register error:', err);
     res.status(500).json({ message: 'Server error during registration' });
   }
 };
 
-// Login user
+// Tells the sign-up and settings forms whether a username can be used
+export const checkUsername = async (req, res) => {
+  try {
+    const problem = await usernameProblem(normalizeUsername(req.params.username));
+    res.json({ available: !problem, message: problem || undefined });
+  } catch (err) {
+    console.error('Username check error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// Compared against when there is no such account, so both cases take as long
+const NO_ACCOUNT = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10);
+
+// Login user, by username or email
 export const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { password } = req.body;
+    const given = req.body.identifier ?? req.body.email;
+    const identifier = typeof given === 'string' ? given.trim().toLowerCase() : '';
 
-    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
-      return res.status(400).json({ message: 'Email and password required' });
+    if (!identifier || typeof password !== 'string' || !password) {
+      return res.status(400).json({ message: 'Username or email and password required' });
     }
 
-    // Find user
-    const user = await User.findOne({ email });
-    if (!user) {
+    const user = await User.findOne(identifier.includes('@') ? { email: identifier } : { username: identifier });
+
+    // One count per account, whether its username or its email is used
+    const guardKey = user ? String(user._id) : identifier.slice(0, 200);
+    if (!loginGuard.allow(guardKey)) {
+      return res.status(429).json({ message: 'Too many failed attempts. Try again in 15 minutes or reset your password.' });
+    }
+
+    const isMatch = await bcrypt.compare(password, user?.password || NO_ACCOUNT);
+    if (!user || !isMatch) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
-
-    // Check password
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(401).json({ message: 'Invalid credentials' });
-    }
+    loginGuard.clear(guardKey);
 
     // Generate tokens
     const accessToken = createAccessToken(user);
@@ -106,12 +135,7 @@ export const login = async (req, res) => {
     res.json({
       message: 'Login successful',
       accessToken,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role
-      }
+      user: publicUser(user)
     });
   } catch (err) {
     console.error('Login error:', err);
@@ -154,12 +178,7 @@ export const refreshToken = async (req, res) => {
 
     res.json({
       accessToken,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role
-      }
+      user: publicUser(user)
     });
   } catch (err) {
     console.error('Refresh token error:', err);
@@ -271,6 +290,8 @@ export const resetPassword = async (req, res) => {
 
     // Update user password
     await User.findByIdAndUpdate(resetToken.user, { password: hashed });
+
+    loginGuard.clear(String(resetToken.user));
 
     // Mark token as used
     resetToken.used = true;

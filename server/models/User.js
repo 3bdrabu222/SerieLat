@@ -14,6 +14,14 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       trim: true
     },
+    // Accounts made before usernames existed have none until they choose one
+    username: {
+      type: String,
+      unique: true,
+      sparse: true,
+      lowercase: true,
+      trim: true
+    },
     password: { 
       type: String, 
       required: true 

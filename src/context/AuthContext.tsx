@@ -4,6 +4,7 @@ import axiosClient, { SESSION_ENDED } from '../api/axiosClient';
 interface User {
   id: string;
   name: string;
+  username?: string;
   email: string;
   role: 'user' | 'admin';
 }
@@ -11,10 +12,9 @@ interface User {
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  login: (identifier: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
-  updateName: (name: string) => Promise<void>;
+  updateProfile: (changes: { name: string; username?: string }) => Promise<void>;
   isAuthenticated: boolean;
   isAdmin: boolean;
 }
@@ -52,18 +52,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const login = async (email: string, password: string) => {
-    const { data } = await axiosClient.post('/auth/login', { email, password });
-    localStorage.setItem('accessToken', data.accessToken);
-    setUser(data.user);
-  };
-
-  const register = async (name: string, email: string, password: string) => {
-    const { data } = await axiosClient.post('/auth/register', {
-      name,
-      email,
-      password
-    });
+  const login = async (identifier: string, password: string) => {
+    const { data } = await axiosClient.post('/auth/login', { identifier, password });
     localStorage.setItem('accessToken', data.accessToken);
     setUser(data.user);
   };
@@ -79,8 +69,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const updateName = async (name: string) => {
-    const { data } = await axiosClient.put('/user/profile', { name });
+  const updateProfile = async (changes: { name: string; username?: string }) => {
+    const { data } = await axiosClient.put('/user/profile', changes);
     setUser(data.user);
   };
 
@@ -88,9 +78,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     user,
     loading,
     login,
-    register,
     logout,
-    updateName,
+    updateProfile,
     isAuthenticated: !!user,
     isAdmin: user?.role === 'admin'
   };

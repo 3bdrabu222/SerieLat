@@ -2,6 +2,7 @@ import { User } from '../models/User.js';
 import { Favorite } from '../models/Favorite.js';
 import { WatchLater } from '../models/WatchLater.js';
 import { RefreshToken } from '../models/RefreshToken.js';
+import { duplicateProblem, normalizeUsername, publicUser, usernameProblem } from '../services/accountService.js';
 import bcrypt from 'bcryptjs';
 
 // Get user profile (authenticated users)
@@ -14,13 +15,7 @@ export const getProfile = async (req, res) => {
     }
 
     res.json({
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        createdAt: user.createdAt
-      }
+      user: { ...publicUser(user), createdAt: user.createdAt }
     });
   } catch (err) {
     console.error('Get profile error:', err);
@@ -37,9 +32,19 @@ export const updateProfile = async (req, res) => {
       return res.status(400).json({ message: 'Name must be 1 to 60 characters' });
     }
 
+    // Left out means unchanged; a username can be changed but not removed
+    const changes = { name };
+    if (req.body.username !== undefined) {
+      changes.username = normalizeUsername(req.body.username);
+      const problem = await usernameProblem(changes.username, req.user.id);
+      if (problem) {
+        return res.status(400).json({ message: problem });
+      }
+    }
+
     const user = await User.findByIdAndUpdate(
       req.user.id,
-      { name },
+      changes,
       { new: true }
     ).select('-password');
 
@@ -49,14 +54,11 @@ export const updateProfile = async (req, res) => {
 
     res.json({
       message: 'Profile updated successfully',
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role
-      }
+      user: publicUser(user)
     });
   } catch (err) {
+    const duplicate = duplicateProblem(err);
+    if (duplicate) return res.status(400).json({ message: duplicate });
     console.error('Update profile error:', err);
     res.status(500).json({ message: 'Server error' });
   }
@@ -72,6 +74,7 @@ export const getAllUsers = async (req, res) => {
       users: users.map(user => ({
         id: user._id,
         name: user.name,
+        username: user.username,
         email: user.email,
         role: user.role,
         createdAt: user.createdAt

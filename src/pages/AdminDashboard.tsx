@@ -8,6 +8,7 @@ import { Shield, Users, Trash2 } from 'lucide-react';
 interface User {
   id: string;
   name: string;
+  username?: string;
   email: string;
   role: string;
   createdAt: string;
@@ -139,7 +140,10 @@ export const AdminDashboard = () => {
               <tbody className="divide-y divide-gray-700">
                 {users.map((user) => (
                   <tr key={user.id} className="hover:bg-gray-700/50 transition">
-                    <td className="px-6 py-4 text-white">{user.name}</td>
+                    <td className="px-6 py-4 text-white">
+                      {user.name}
+                      {user.username && <span className="block text-sm text-gray-400"><bdi dir="ltr">@{user.username}</bdi></span>}
+                    </td>
                     <td className="px-6 py-4 text-gray-300">{user.email}</td>
                     <td className="px-6 py-4">
                       <span

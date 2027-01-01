@@ -504,7 +504,7 @@
   "Invalid or expired reset token": "هذا الرابط غير صالح أو انتهت مدته. اطلب رابطاً جديداً.",
   "Too many requests. Please wait a moment and try again.": "محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.",
   "Server error": "حدث خطأ في الخادم. حاول مجدداً.",
-  "Invalid credentials": "البريد أو كلمة المرور غير صحيحة",
+  "Invalid credentials": "اسم المستخدم أو البريد أو كلمة المرور غير صحيحة",
   "Email already registered": "هذا البريد مسجّل من قبل",
   "Email and password required": "اكتب البريد وكلمة المرور",
   "Missing required fields": "أكمل كل الحقول المطلوبة",
@@ -537,5 +537,13 @@
   "Marked {count} episodes of {title}, season {n}": "{title}، الموسم {n}: عُلّمت حلقات كمشاهَدة ({count})",
   "Could not update {title}. Please try again.": "تعذّر تحديث {title}. حاول مرة أخرى.",
   "Undo": "تراجع",
-  "Your messages and list titles are sent to Google Gemini to write the answers.": "تُرسل رسائلك وعناوين قوائمك إلى Google Gemini لكتابة الردود."
+  "Your messages and list titles are sent to Google Gemini to write the answers.": "تُرسل رسائلك وعناوين قوائمك إلى Google Gemini لكتابة الردود.",
+  "Username": "اسم المستخدم",
+  "Username or email": "اسم المستخدم أو البريد الإلكتروني",
+  "Use 3 to 20 English letters, numbers or _": "من 3 إلى 20 خانة: حروف إنجليزية أو أرقام أو _",
+  "This username is reserved": "هذا الاسم محجوز",
+  "This username is taken": "هذا الاسم مستخدم من قبل",
+  "This username is available": "هذا الاسم متاح",
+  "Username or email and password required": "اكتب اسم المستخدم أو البريد وكلمة المرور",
+  "Too many failed attempts. Try again in 15 minutes or reset your password.": "محاولات خاطئة كثيرة. حاول بعد 15 دقيقة أو استعد كلمة المرور."
 }

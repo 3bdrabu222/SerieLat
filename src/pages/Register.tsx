@@ -6,12 +6,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { UserPlus } from 'lucide-react';
 import axiosClient from '../api/axiosClient';
+import { UsernameField } from '../components/UsernameField';
 
 const LightRays = lazy(() => import('../components/reactbits/LightRays'));
 
 export const Register = () => {
   useTitle(t('Sign Up'));
   const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -50,6 +52,7 @@ export const Register = () => {
     try {
       await axiosClient.post('/auth/register', {
         name,
+        username,
         email,
         password
       });
@@ -99,6 +102,14 @@ export const Register = () => {
               placeholder={t('John Doe')}
             />
           </div>
+
+          <UsernameField
+            value={username}
+            onChange={setUsername}
+            required
+            labelClass="block text-sm font-medium text-gray-300 mb-2"
+            inputClass="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
+          />
 
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-2">

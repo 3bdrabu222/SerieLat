@@ -10,7 +10,7 @@ const LightRays = lazy(() => import('../components/reactbits/LightRays'));
 
 export const Login = () => {
   useTitle(t('Login'));
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -34,7 +34,7 @@ export const Login = () => {
     setLoading(true);
 
     try {
-      await login(email, password);
+      await login(identifier, password);
       // Only navigate if login was successful
       setLoading(false);
       navigate('/', { replace: true });
@@ -70,16 +70,20 @@ export const Login = () => {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              {t('Email')}
+            <label htmlFor="identifier" className="block text-sm font-medium text-gray-300 mb-2">
+              {t('Username or email')}
             </label>
             <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              id="identifier"
+              type="text"
+              dir="ltr"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
               required
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
               className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
-              placeholder={t('your@email.com')}
             />
           </div>
 
@@ -89,6 +93,7 @@ export const Login = () => {
             </label>
             <input
               type="password"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
