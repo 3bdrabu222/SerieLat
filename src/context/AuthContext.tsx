@@ -13,6 +13,7 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: (identifier: string, password: string) => Promise<void>;
+  verifyEmail: (pendingId: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (changes: { name: string; username?: string }) => Promise<void>;
   isAuthenticated: boolean;
@@ -58,6 +59,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(data.user);
   };
 
+  const verifyEmail = async (pendingId: string, code: string) => {
+    const { data } = await axiosClient.post('/auth/verify-email', { pendingId, code });
+    localStorage.setItem('accessToken', data.accessToken);
+    setUser(data.user);
+  };
+
   const logout = async () => {
     try {
       await axiosClient.post('/auth/logout');
@@ -78,6 +85,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     user,
     loading,
     login,
+    verifyEmail,
     logout,
     updateProfile,
     isAuthenticated: !!user,

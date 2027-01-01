@@ -1,11 +1,12 @@
 import { lazy, Suspense } from 'react';
 import { useTitle } from '../lib/hooks';
-import { t } from '../lib/i18n';
+import { isArabic, t } from '../lib/i18n';
 import { useState, FormEvent, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { UserPlus } from 'lucide-react';
 import axiosClient from '../api/axiosClient';
+import { VerifyCode } from '../components/VerifyCode';
 import { UsernameField } from '../components/UsernameField';
 
 const LightRays = lazy(() => import('../components/reactbits/LightRays'));
@@ -17,6 +18,7 @@ export const Register = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [pendingId, setPendingId] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { isAuthenticated } = useAuth();
@@ -50,15 +52,17 @@ export const Register = () => {
     setLoading(true);
 
     try {
-      await axiosClient.post('/auth/register', {
+      const { data } = await axiosClient.post('/auth/register', {
         name,
         username,
         email,
-        password
+        password,
+        lang: isArabic ? 'ar' : 'en'
       });
-      
-      // Registration successful - redirect to login page
+
       setLoading(false);
+      // The account is created once the emailed code is entered
+      if (data.pendingId) return setPendingId(data.pendingId);
       navigate('/login', { replace: true });
     } catch (err: any) {
       // Display error and keep user on register page
@@ -74,6 +78,7 @@ export const Register = () => {
     <div className="full-bleed under-header relative isolate flex min-h-[90vh] items-center justify-center overflow-hidden bg-gray-950 px-4 pb-12 pt-24">
       <div className="absolute inset-0 -z-10"><Suspense fallback={null}><LightRays raysOrigin="top-center" raysColor="#ff8a70" lightSpread={0.8} rayLength={2.6} intensity={0.95} glow={0.5} atmosphere={0.25} haze={0.45} noiseAmount={0.08} mouseInfluence={0.2} maxDevicePixelRatio={1.5} /></Suspense></div>
       <div className="w-full max-w-md rounded-2xl border border-white/10 bg-gray-800/80 p-8 backdrop-blur-md">
+        {pendingId ? <VerifyCode pendingId={pendingId} email={email.trim()} onBack={() => setPendingId('')} /> : <>
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-red-600 rounded-full mb-4">
             <UserPlus size={32} className="text-white" />
@@ -168,6 +173,7 @@ export const Register = () => {
             {t('Sign in')}
           </Link>
         </p>
+        </>}
       </div>
     </div>
   );

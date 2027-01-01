@@ -4,80 +4,10 @@ import crypto from 'crypto';
 import { User } from '../models/User.js';
 import { RefreshToken } from '../models/RefreshToken.js';
 import { PasswordResetToken } from '../models/PasswordResetToken.js';
-import { duplicateProblem, normalizeUsername, publicUser, usernameProblem } from '../services/accountService.js';
+import { normalizeUsername, publicUser, usernameProblem } from '../services/accountService.js';
 import { loginGuard } from '../middlewares/loginGuard.js';
-import { sendPasswordResetEmail } from '../services/emailService.js';
-
-// Helper functions
-const createAccessToken = (user) =>
-  jwt.sign({ id: user._id, role: user.role }, process.env.JWT_ACCESS_SECRET, {
-    expiresIn: '15m'
-  });
-
-const createRefreshToken = (user) =>
-  jwt.sign({ id: user._id }, process.env.JWT_REFRESH_SECRET, {
-    expiresIn: '7d'
-  });
-
-const setRefreshCookie = (res, token) => {
-  res.cookie('refreshToken', token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-  });
-};
-
-// Register new user
-export const register = async (req, res) => {
-  try {
-    const { name, email, password } = req.body;
-    const username = normalizeUsername(req.body.username);
-
-    // Validation
-    if (![name, email, password].every(v => typeof v === 'string' && v.trim())) {
-      return res.status(400).json({ message: 'Missing required fields' });
-    }
-
-    if (password.length < 6) {
-      return res.status(400).json({ message: 'Password must be at least 6 characters' });
-    }
-
-    // Check if user exists
-    const existing = await User.findOne({ email });
-    if (existing) {
-      return res.status(400).json({ message: 'Email already registered' });
-    }
-
-    const problem = await usernameProblem(username);
-    if (problem) {
-      return res.status(400).json({ message: problem });
-    }
-
-    // Hash password
-    const hashed = await bcrypt.hash(password, 10);
-
-    // Sign-up always creates a normal user. Admins are made with scripts/createAdmin.js
-    const user = await User.create({
-      name,
-      username,
-      email,
-      password: hashed,
-      role: 'user',
-      isVerified: true // Auto-verify users upon registration
-    });
-
-    res.status(201).json({
-      message: 'Registration successful! You can now log in.',
-      email: user.email
-    });
-  } catch (err) {
-    const duplicate = duplicateProblem(err);
-    if (duplicate) return res.status(400).json({ message: duplicate });
-    console.error('Register error:', err);
-    res.status(500).json({ message: 'Server error during registration' });
-  }
-};
+import { emailReady, sendPasswordResetEmail } from '../services/emailService.js';
+import { createAccessToken, startSession } from '../services/sessionService.js';
 
 // Tells the sign-up and settings forms whether a username can be used
 export const checkUsername = async (req, res) => {
@@ -118,25 +48,7 @@ export const login = async (req, res) => {
     }
     loginGuard.clear(guardKey);
 
-    // Generate tokens
-    const accessToken = createAccessToken(user);
-    const refreshToken = createRefreshToken(user);
-
-    // Store refresh token in DB
-    await RefreshToken.create({
-      user: user._id,
-      token: refreshToken,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-    });
-
-    // Set refresh token cookie
-    setRefreshCookie(res, refreshToken);
-
-    res.json({
-      message: 'Login successful',
-      accessToken,
-      user: publicUser(user)
-    });
+    res.json({ message: 'Login successful', ...(await startSession(res, user)) });
   } catch (err) {
     console.error('Login error:', err);
     res.status(500).json({ message: 'Server error during login' });
@@ -213,6 +125,11 @@ export const forgotPassword = async (req, res) => {
 
     if (typeof email !== 'string' || !email.trim()) {
       return res.status(400).json({ message: 'Email required' });
+    }
+
+    if (!emailReady()) {
+      console.error('Password reset is off: BREVO_API_KEY or BREVO_EMAIL is not set');
+      return res.status(503).json({ message: 'Password reset is unavailable right now. Please try again later.' });
     }
 
     // Same answer whether or not the account exists
@@ -303,109 +220,6 @@ export const resetPassword = async (req, res) => {
     res.json({ message: 'Password reset successful' });
   } catch (err) {
     console.error('Reset password error:', err);
-    res.status(500).json({ message: 'Server error' });
-  }
-};
-
-// Verify email with 4-digit code
-export const verifyEmail = async (req, res) => {
-  try {
-    const { email, code } = req.body;
-
-    if (!email || !code) {
-      return res.status(400).json({ message: 'Email and verification code required' });
-    }
-
-    // Find user with verification code
-    const user = await User.findOne({ email }).select('+verificationCode +verificationCodeExpires');
-    
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    // Check if already verified
-    if (user.isVerified) {
-      return res.status(400).json({ message: 'Email already verified' });
-    }
-
-    // Check if code exists
-    if (!user.verificationCode || !user.verificationCodeExpires) {
-      return res.status(400).json({ message: 'No verification code found. Please request a new one.' });
-    }
-
-    // Check if code expired
-    if (new Date() > user.verificationCodeExpires) {
-      return res.status(400).json({ message: 'Verification code expired. Please request a new one.' });
-    }
-
-    // Verify code
-    const isValidCode = await bcrypt.compare(code, user.verificationCode);
-    if (!isValidCode) {
-      return res.status(400).json({ message: 'Invalid verification code' });
-    }
-
-    // Update user
-    user.isVerified = true;
-    user.verificationCode = undefined;
-    user.verificationCodeExpires = undefined;
-    await user.save();
-
-    res.json({ 
-      message: 'Email verified successfully! You can now log in.',
-      verified: true
-    });
-  } catch (err) {
-    console.error('Verify email error:', err);
-    res.status(500).json({ message: 'Server error during verification' });
-  }
-};
-
-// Resend verification code
-export const resendVerificationCode = async (req, res) => {
-  try {
-    const { email } = req.body;
-
-    if (!email) {
-      return res.status(400).json({ message: 'Email required' });
-    }
-
-    // Find user
-    const user = await User.findOne({ email });
-    
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    // Check if already verified
-    if (user.isVerified) {
-      return res.status(400).json({ message: 'Email already verified' });
-    }
-
-    // Generate new code
-    const verificationCode = generateVerificationCode();
-    const hashedCode = await bcrypt.hash(verificationCode, 10);
-
-    // Update user
-    user.verificationCode = hashedCode;
-    user.verificationCodeExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-    await user.save();
-
-    // Send email
-    try {
-      await sendVerificationEmail(email, verificationCode, user.name);
-    } catch (emailError) {
-      console.error('Email sending failed:', emailError);
-      return res.status(500).json({ 
-        message: 'Failed to send verification email. Please try again.' 
-      });
-    }
-
-    res.json({ 
-      message: 'Verification code sent! Please check your email.',
-      email: user.email
-    });
-  } catch (err) {
-    console.error('Resend code error:', err);
     res.status(500).json({ message: 'Server error' });
   }
 };

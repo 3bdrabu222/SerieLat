@@ -35,14 +35,6 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false
     },
-    verificationCode: {
-      type: String,
-      select: false // Don't return this field by default
-    },
-    verificationCodeExpires: {
-      type: Date,
-      select: false
-    },
     favorite_people: [{
       id: { type: String, required: true },
       name: { type: String, required: true },
