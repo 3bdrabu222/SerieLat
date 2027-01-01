@@ -1,61 +1,59 @@
-import axios, { AxiosError, InternalAxiosRequestConfig, AxiosResponse } from 'axios';
+import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+// On the live site vercel.json forwards /api to the backend, so the session
+// cookie belongs to this domain. Calling the backend's own domain directly
+// makes it a third-party cookie, which browsers drop.
+export const API_URL = import.meta.env.PROD ? '/api' : import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
+/** Fired when the session is really over, so the app can show the signed-out state. */
+export const SESSION_ENDED = 'serielat:session-ended';
 
 export const axiosClient = axios.create({
   baseURL: API_URL,
-  withCredentials: true, // Important for cookies
-  headers: {
-    'Content-Type': 'application/json'
-  }
+  withCredentials: true,
+  headers: { 'Content-Type': 'application/json' }
 });
 
-// Request interceptor to add access token
-axiosClient.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem('accessToken');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error: AxiosError) => Promise.reject(error)
-);
+axiosClient.interceptors.request.use((config) => {
+  const token = localStorage.getItem('accessToken');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
 
-// Response interceptor to handle token refresh
-axiosClient.interceptors.response.use(
-  (response: AxiosResponse) => response,
-  async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+let refreshing: Promise<string> | null = null;
 
-    // If error is 401 and we haven't retried yet
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
+/** Gets a new access token. Requests that expire together share one refresh. */
+function refreshAccessToken() {
+  refreshing ??= axios
+    .post(`${API_URL}/auth/refresh-token`, {}, { withCredentials: true })
+    .then(({ data }) => {
+      localStorage.setItem('accessToken', data.accessToken);
+      return data.accessToken as string;
+    })
+    .finally(() => { refreshing = null; });
+  return refreshing;
+}
 
-      try {
-        // Try to refresh the token
-        const { data } = await axios.post(
-          `${API_URL}/auth/refresh-token`,
-          {},
-          { withCredentials: true }
-        );
+axiosClient.interceptors.response.use(undefined, async (error: AxiosError) => {
+  const request = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
 
-        // Store new access token
-        localStorage.setItem('accessToken', data.accessToken);
-
-        // Retry original request with new token
-        originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
-        return axiosClient(originalRequest);
-      } catch (refreshError) {
-        // Refresh failed, clear tokens and redirect to login
-        localStorage.removeItem('accessToken');
-        window.location.href = '/login';
-        return Promise.reject(refreshError);
-      }
-    }
-
+  // A 401 from /auth/* means wrong credentials, not an expired session.
+  if (error.response?.status !== 401 || !request || request._retry || request.url?.startsWith('/auth/')) {
     return Promise.reject(error);
   }
-);
+
+  request._retry = true;
+  try {
+    await refreshAccessToken();
+  } catch (refreshError) {
+    // Keep the session when the server was merely unreachable.
+    if (axios.isAxiosError(refreshError) && refreshError.response?.status === 401) {
+      localStorage.removeItem('accessToken');
+      window.dispatchEvent(new Event(SESSION_ENDED));
+    }
+    return Promise.reject(error);
+  }
+  return axiosClient(request);
+});
 
 export default axiosClient;

@@ -1,6 +1,6 @@
 import { useTitle } from '../lib/hooks';
 import { t } from '../lib/i18n';
-import { API_URL } from '../api/axiosClient';
+import axiosClient from '../api/axiosClient';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, Star, Calendar, Users, Film, Tv } from 'lucide-react';
@@ -32,22 +32,8 @@ export const Favorites = () => {
 
   const fetchFavoritePeople = async () => {
     try {
-      const token = localStorage.getItem('accessToken');
-      if (!token) {
-        setPeopleLoading(false);
-        return;
-      }
-
-      const response = await fetch(`${API_URL}/favorites/people`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setFavoritePeople(data.people || []);
-      }
+      const { data } = await axiosClient.get('/favorites/people');
+      setFavoritePeople(data.people || []);
     } catch (error) {
       console.error('Error fetching favorite people:', error);
     } finally {

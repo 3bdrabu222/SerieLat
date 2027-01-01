@@ -1,4 +1,5 @@
-import { t } from '../lib/i18n';
+import { isArabic, t } from '../lib/i18n';
+import { askAssistant, mediaPath, type ChatMedia } from '../api/chat';
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, X, Send, Trash2, Mic, Film, Tv, User as UserIcon, Sparkles, Loader2 } from 'lucide-react';
@@ -10,17 +11,7 @@ interface Message {
   content: string;
   timestamp: Date;
   suggestions?: string[];
-  mediaResults?: MediaResult[];
-}
-
-interface MediaResult {
-  id: number;
-  title: string;
-  type: 'movie' | 'tv' | 'person';
-  image: string;
-  rating?: number;
-  year?: string;
-  department?: string;
+  mediaResults?: ChatMedia[];
 }
 
 export function ChatBot() {
@@ -33,10 +24,10 @@ export function ChatBot() {
   const navigate = useNavigate();
 
   const quickActions = [
-    { icon: Film, text: t('Find a movie'), query: t("Search for a movie") },
-    { icon: Tv, text: t('Recommend TV shows'), query: "Recommend me some good TV shows" },
-    { icon: UserIcon, text: t('Search actors'), query: "Find movies by actor" },
-    { icon: Sparkles, text: t('Surprise me'), query: "Recommend something good to watch" },
+    { icon: Film, text: t('Find a movie') },
+    { icon: Tv, text: t('Recommend TV shows') },
+    { icon: UserIcon, text: t('Search actors') },
+    { icon: Sparkles, text: t('Surprise me') },
   ];
 
   useEffect(() => {
@@ -52,7 +43,7 @@ export function ChatBot() {
         content: t("👋 Hi! I'm your SerieLat AI assistant.\n\nI can help you:\n• Find movies & TV shows\n• Get personalized recommendations\n• Search for actors\n• Navigate the website\n\nJust type what you're looking for!"),
         timestamp: new Date(),
         suggestions: [
-          "Search for a movie",
+          t("Search for a movie"),
           t("Recommend something good"),
           t("Popular actors"),
           t("Browse genres")
@@ -66,13 +57,14 @@ export function ChatBot() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleSend = async () => {
-    if (!input.trim() || isLoading) return;
+  const handleSend = async (text = input) => {
+    text = text.trim();
+    if (!text || isLoading) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
       role: 'user',
-      content: input,
+      content: text,
       timestamp: new Date(),
     };
 
@@ -81,16 +73,7 @@ export function ChatBot() {
     setIsLoading(true);
 
     try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: input,
-          history: messages.slice(-10), // Last 10 messages for context
-        }),
-      });
-
-      const data = await response.json();
+      const data = await askAssistant(text, messages);
 
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
@@ -104,9 +87,10 @@ export function ChatBot() {
       setMessages(prev => [...prev, assistantMessage]);
 
       // Handle navigation if suggested
-      if (data.navigation) {
+      const page = data.navigation;
+      if (page) {
         setTimeout(() => {
-          navigate(data.navigation);
+          navigate(page);
           setIsOpen(false);
         }, 1000);
       }
@@ -124,21 +108,8 @@ export function ChatBot() {
     }
   };
 
-  const handleQuickAction = (query: string) => {
-    setInput(query);
-    setTimeout(() => handleSend(), 100);
-  };
-
-  const handleSuggestionClick = (suggestion: string) => {
-    setInput(suggestion);
-    setTimeout(() => handleSend(), 100);
-  };
-
-  const handleMediaClick = (media: MediaResult) => {
-    const path = media.type === 'movie' ? `/movie/${media.id}` : 
-                 media.type === 'tv' ? `/series/${media.id}` : 
-                 `/person/${media.id}`;
-    navigate(path);
+  const handleMediaClick = (media: ChatMedia) => {
+    navigate(mediaPath(media));
     setIsOpen(false);
   };
 
@@ -160,7 +131,7 @@ export function ChatBot() {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     const recognition = new SpeechRecognition();
     
-    recognition.lang = 'en-US';
+    recognition.lang = isArabic ? 'ar-SA' : 'en-US';
     recognition.continuous = false;
     recognition.interimResults = false;
 
@@ -263,15 +234,13 @@ export function ChatBot() {
                       <div className="mt-3 space-y-2">
                         {message.mediaResults.map((media) => (
                           <button
-                            key={media.id}
+                            key={`${media.type}-${media.id}`}
                             onClick={() => handleMediaClick(media)}
                             className="w-full flex items-center gap-3 p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
                           >
-                            <img
-                              src={media.image}
-                              alt={media.title}
-                              className="w-12 h-16 object-cover rounded"
-                            />
+                            {media.image
+                              ? <img src={media.image} alt="" className="w-12 h-16 object-cover rounded" />
+                              : <span className="w-12 h-16 rounded bg-gray-500/30" />}
                             <div className="flex-1 text-start">
                               <p className="font-semibold text-sm">{media.title}</p>
                               {media.rating && (
@@ -295,7 +264,7 @@ export function ChatBot() {
                         {message.suggestions.map((suggestion, idx) => (
                           <button
                             key={idx}
-                            onClick={() => handleSuggestionClick(suggestion)}
+                            onClick={() => handleSend(suggestion)}
                             className="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-xs transition-colors"
                           >
                             {suggestion}
@@ -329,7 +298,7 @@ export function ChatBot() {
                   {quickActions.map((action, idx) => (
                     <button
                       key={idx}
-                      onClick={() => handleQuickAction(action.query)}
+                      onClick={() => handleSend(action.text)}
                       className="flex items-center gap-2 p-2 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors text-start"
                     >
                       <action.icon className="w-4 h-4 text-red-600" />
@@ -365,7 +334,7 @@ export function ChatBot() {
                   disabled={isLoading}
                 />
                 <button
-                  onClick={handleSend}
+                  onClick={() => handleSend()}
                   disabled={!input.trim() || isLoading}
                   className="p-2 rounded-lg bg-red-600 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-shadow"
                 >

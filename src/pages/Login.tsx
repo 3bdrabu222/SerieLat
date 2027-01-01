@@ -43,7 +43,7 @@ export const Login = () => {
       console.error('Login error:', err);
       const errorData = err.response?.data;
       
-      const errorMessage = errorData?.message || 'Invalid email or password. Please try again.';
+      const errorMessage = t(errorData?.message || "Sorry, I'm having trouble connecting right now. Please try again.");
       setError(errorMessage);
       setLoading(false);
       // Don't navigate, don't reset form - keep the entered values
@@ -95,6 +95,7 @@ export const Login = () => {
               className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
               placeholder="••••••••"
             />
+            <Link to="/forgot-password" className="mt-2 inline-block text-sm text-gray-400 hover:text-red-400">{t('Forgot password?')}</Link>
           </div>
 
           <button

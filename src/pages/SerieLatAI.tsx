@@ -5,11 +5,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Send, Bot, User, Loader2, Sparkles, Plus, MessageSquare, Trash2, Menu, X } from 'lucide-react';
 import ShinyText from '../components/reactbits/ShinyText';
 import { useAuth } from '../context/AuthContext';
+import { Link } from 'react-router-dom';
+import { askAssistant, mediaPath, type ChatMedia } from '../api/chat';
 
 interface Message {
   id: string;
   text: string;
   sender: 'user' | 'ai';
+  media?: ChatMedia[];
   timestamp: Date;
 }
 
@@ -31,7 +34,7 @@ export function SerieLatAI() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 1024);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -135,7 +138,7 @@ export function SerieLatAI() {
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages, isLoading]);
 
   const sendMessage = async (e: React.FormEvent) => {
@@ -156,25 +159,13 @@ export function SerieLatAI() {
     setIsLoading(true);
 
     try {
-      const res = await fetch(
-        "http://localhost:5678/webhook/0be72cd0-b951-4cb4-b147-a5a6c9484aa9",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ chatInput: userMessageText }),
-        }
-      );
+      const data = await askAssistant(userMessageText, messages.map(m => ({ role: m.sender === 'user' ? 'user' : 'assistant', content: m.text })));
 
-      if (!res.ok) {
-        throw new Error(`HTTP error! status: ${res.status}`);
-      }
-
-      const data = await res.json();
-      
       const aiMessage: Message = {
         id: (Date.now() + 1).toString(),
-        text: data.text || t('Sorry, I received an empty response.'),
+        text: data.message,
         sender: 'ai',
+        media: data.mediaResults,
         timestamp: new Date()
       };
 
@@ -246,7 +237,7 @@ export function SerieLatAI() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-200px)] flex relative">
+    <div className="relative flex h-[calc(100dvh-11rem)] min-h-[420px] lg:h-[calc(100dvh-7rem)]">
       {/* Mobile Overlay */}
       {sidebarOpen && (
         <div 
@@ -263,7 +254,7 @@ export function SerieLatAI() {
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: -300, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="w-64 sm:w-72 lg:w-80 bg-white dark:bg-gray-800 border-e border-gray-200 dark:border-gray-700 flex flex-col fixed lg:relative h-[calc(100vh-200px)] z-50 lg:shadow-none"
+            className="w-64 sm:w-72 lg:w-80 bg-white dark:bg-gray-800 border-e border-gray-200 dark:border-gray-700 flex flex-col fixed bottom-16 top-16 z-50 lg:relative lg:inset-auto lg:z-auto"
           >
             {/* Sidebar Header */}
             <div className="p-3 sm:p-4 border-b border-gray-200 dark:border-gray-700">
@@ -338,7 +329,7 @@ export function SerieLatAI() {
       </AnimatePresence>
 
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col w-full lg:w-auto">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Header */}
         <motion.div 
           className="py-4 sm:py-5 lg:py-6 px-3 sm:px-4 lg:px-6 bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700"
@@ -397,7 +388,7 @@ export function SerieLatAI() {
                 </div>
 
                 {/* Message Bubble */}
-                <div className={`rounded-xl sm:rounded-2xl px-3 sm:px-4 py-2.5 sm:py-3 shadow-md ${
+                <div className={`min-w-0 rounded-xl sm:rounded-2xl px-3 sm:px-4 py-2.5 sm:py-3 shadow-md ${
                   message.sender === 'user'
                     ? 'bg-red-600 text-white'
                     : 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700'
@@ -405,6 +396,19 @@ export function SerieLatAI() {
                   <p className="text-sm sm:text-base whitespace-pre-wrap break-words leading-relaxed">
                     {message.text}
                   </p>
+                  {!!message.media?.length && (
+                    <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
+                      {message.media.map(m => (
+                        <Link key={`${m.type}-${m.id}`} to={mediaPath(m)} className="group w-24 shrink-0 sm:w-28">
+                          {m.image
+                            ? <img src={m.image} alt="" loading="lazy" className="aspect-[2/3] w-full rounded-lg object-cover" />
+                            : <span className="block aspect-[2/3] w-full rounded-lg bg-gray-500/20" />}
+                          <span className="mt-1.5 line-clamp-2 text-xs font-semibold group-hover:text-red-600 dark:group-hover:text-red-400">{m.title}</span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">{[m.year, m.rating && `★ ${m.rating}`].filter(Boolean).join(' · ')}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
                   <p className={`text-[10px] sm:text-xs mt-1.5 sm:mt-2 ${
                     message.sender === 'user' 
                       ? 'text-red-200' 

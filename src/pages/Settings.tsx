@@ -1,6 +1,6 @@
 import { useTitle } from '../lib/hooks';
 import { t, setLanguage } from '../lib/i18n';
-import { API_URL } from '../api/axiosClient';
+import axiosClient from '../api/axiosClient';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -170,66 +170,28 @@ export function Settings() {
     }
 
     try {
-      const token = localStorage.getItem('accessToken');
-      const response = await fetch(`${API_URL}/user/change-password`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ currentPassword, newPassword })
-      });
-
-      if (response.status === 401) {
-        // Token expired - logout and redirect to login
-        alert(t('Your session has expired. Please login again.'));
-        await logout();
-        navigate('/login');
-        return;
-      }
-
-      if (response.ok) {
-        alert(t('Password changed successfully!'));
-        setShowPasswordModal(false);
-        setCurrentPassword('');
-        setNewPassword('');
-        setConfirmPassword('');
-      } else {
-        const data = await response.json();
-        alert(data.message || t('Failed to change password'));
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      alert(t('An error occurred'));
+      await axiosClient.post('/user/change-password', { currentPassword, newPassword });
+      alert(t('Password changed successfully!'));
+      setShowPasswordModal(false);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (error: any) {
+      // An ended session sends the user to the login page by itself
+      if (error.response?.status === 401) alert(t('Your session has expired. Please login again.'));
+      else alert(t(error.response?.data?.message || 'Failed to change password'));
     }
   };
 
   const handleDeleteAccount = async () => {
     try {
-      const token = localStorage.getItem('accessToken');
-      const response = await fetch(`${API_URL}/user/delete-account`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (response.status === 401) {
-        // Token expired - logout and redirect to login
-        alert(t('Your session has expired. Please login again.'));
-        await logout();
-        navigate('/login');
-        return;
-      }
-
-      if (response.ok) {
-        await logout();
-        navigate('/');
-      } else {
-        const data = await response.json();
-        alert(data.message || t('Failed to delete account'));
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      alert(t('An error occurred'));
+      await axiosClient.delete('/user/delete-account');
+      await logout();
+      navigate('/');
+    } catch (error: any) {
+      // An ended session sends the user to the login page by itself
+      if (error.response?.status === 401) alert(t('Your session has expired. Please login again.'));
+      else alert(t(error.response?.data?.message || 'Failed to delete account'));
     }
   };
 

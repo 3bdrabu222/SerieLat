@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { User } from '../models/User.js';
 import { RefreshToken } from '../models/RefreshToken.js';
 import { PasswordResetToken } from '../models/PasswordResetToken.js';
+import { sendPasswordResetEmail } from '../services/emailService.js';
 
 // Helper functions
 const createAccessToken = (user) =>
@@ -28,10 +29,10 @@ const setRefreshCookie = (res, token) => {
 // Register new user
 export const register = async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password } = req.body;
 
     // Validation
-    if (!name || !email || !password) {
+    if (![name, email, password].every(v => typeof v === 'string' && v.trim())) {
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
@@ -48,12 +49,12 @@ export const register = async (req, res) => {
     // Hash password
     const hashed = await bcrypt.hash(password, 10);
 
-    // Create user (only allow admin role if explicitly set and authorized)
+    // Sign-up always creates a normal user. Admins are made with scripts/createAdmin.js
     const user = await User.create({
       name,
       email,
       password: hashed,
-      role: role === 'admin' ? 'admin' : 'user',
+      role: 'user',
       isVerified: true // Auto-verify users upon registration
     });
 
@@ -72,7 +73,7 @@ export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
       return res.status(400).json({ message: 'Email and password required' });
     }
 
@@ -189,43 +190,48 @@ export const logout = async (req, res) => {
 // Forgot password
 export const forgotPassword = async (req, res) => {
   try {
-    const { email } = req.body;
+    const { email, lang } = req.body;
 
-    if (!email) {
+    if (typeof email !== 'string' || !email.trim()) {
       return res.status(400).json({ message: 'Email required' });
     }
 
-    const user = await User.findOne({ email });
-    if (!user) {
-      // Don't reveal if user exists
-      return res.json({ message: 'If email exists, reset link has been sent' });
-    }
+    // Same answer whether or not the account exists
+    const done = () => res.json({ message: 'If email exists, reset link has been sent' });
 
-    // Generate reset token
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    if (!user) return done();
+
+    // One email every two minutes per account
+    const recent = await PasswordResetToken.findOne({
+      user: user._id,
+      used: false,
+      createdAt: { $gt: new Date(Date.now() - 2 * 60 * 1000) }
+    });
+    if (recent) return done();
+
     const resetToken = crypto.randomBytes(32).toString('hex');
     const hashedToken = crypto.createHash('sha256').update(resetToken).digest('hex');
 
-    // Store token in DB
-    await PasswordResetToken.create({
+    // Only the newest link works
+    await PasswordResetToken.deleteMany({ user: user._id });
+    const stored = await PasswordResetToken.create({
       user: user._id,
       token: hashedToken,
       expiresAt: new Date(Date.now() + 60 * 60 * 1000) // 1 hour
     });
 
-    // In production, send email with reset link
-    // For now, return token (in production, never return this!)
-    const resetUrl = `${process.env.CLIENT_URL}/reset-password/${resetToken}`;
-    
-    console.log('Password reset URL:', resetUrl);
-    
-    // TODO: Send email using nodemailer
-    // await sendPasswordResetEmail(user.email, resetUrl);
+    const siteUrl = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
 
-    res.json({ 
-      message: 'If email exists, reset link has been sent',
-      // Remove this in production:
-      resetUrl: process.env.NODE_ENV === 'development' ? resetUrl : undefined
-    });
+    // Not awaited: waiting only for real accounts would reveal which emails exist
+    sendPasswordResetEmail(user.email, `${siteUrl}/reset-password/${resetToken}`, user.name, lang)
+      .catch(async (err) => {
+        console.error('Password reset email failed:', err.message);
+        await PasswordResetToken.deleteOne({ _id: stored._id }); // let the user try again at once
+      })
+      .catch((err) => console.error('Reset token cleanup failed:', err.message));
+
+    done();
   } catch (err) {
     console.error('Forgot password error:', err);
     res.status(500).json({ message: 'Server error' });
@@ -238,7 +244,7 @@ export const resetPassword = async (req, res) => {
     const { token } = req.params;
     const { password } = req.body;
 
-    if (!password) {
+    if (typeof password !== 'string' || !password) {
       return res.status(400).json({ message: 'Password required' });
     }
 

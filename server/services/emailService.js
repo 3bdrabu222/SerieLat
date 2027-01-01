@@ -5,10 +5,13 @@ const { createTransport } = pkg;
 const createTransporter = () => {
   const transporter = createTransport({
     host: 'smtp-relay.brevo.com',
-    port: 587,
+    // Render's free plan blocks 25, 465 and 587. Brevo also listens on 2525.
+    port: Number(process.env.BREVO_SMTP_PORT) || 2525,
     secure: false,
+    requireTLS: true,
     auth: {
-      user: process.env.BREVO_EMAIL,
+      // Newer Brevo accounts sign in with a separate "SMTP login", not the sender address.
+      user: process.env.BREVO_SMTP_LOGIN || process.env.BREVO_EMAIL,
       pass: process.env.BREVO_SMTP_KEY
     }
   });
@@ -198,4 +201,44 @@ export const sendWelcomeEmail = async (email, name) => {
     console.error('❌ Error sending welcome email:', error);
     // Don't throw error, welcome email is not critical
   }
+};
+
+const RESET_TEXT = {
+  en: {
+    subject: 'Reset your SerieLat password',
+    hello: 'Hi {name},',
+    body: 'Someone asked to reset the password of your SerieLat account. Use this button to choose a new one. The link works once, for one hour.',
+    button: 'Choose a new password',
+    ignore: "If this wasn't you, ignore this email. Your password stays the same."
+  },
+  ar: {
+    subject: 'إعادة تعيين كلمة المرور في SerieLat',
+    hello: 'مرحباً {name}،',
+    body: 'وصلنا طلب لإعادة تعيين كلمة مرور حسابك في SerieLat. اضغط الزر لاختيار كلمة جديدة. يعمل الرابط مرة واحدة ولمدة ساعة.',
+    button: 'اختيار كلمة مرور جديدة',
+    ignore: 'إن لم تطلب ذلك فتجاهل هذه الرسالة، ولن تتغير كلمة مرورك.'
+  }
+};
+
+const escapeHtml = (text) =>
+  String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// Send password reset link
+export const sendPasswordResetEmail = async (email, resetUrl, name, lang) => {
+  const text = RESET_TEXT[lang] || RESET_TEXT.en;
+  const hello = text.hello.replace('{name}', () => name);
+  await createTransporter().sendMail({
+    from: `"SerieLat" <${process.env.BREVO_EMAIL}>`,
+    to: email,
+    subject: text.subject,
+    text: `${hello}\n\n${text.body}\n\n${resetUrl}\n\n${text.ignore}`,
+    html: `
+      <div dir="${lang === 'ar' ? 'rtl' : 'ltr'}" style="max-width:520px;margin:0 auto;padding:32px;background:#1c1917;color:#f5f0eb;font-family:Arial,sans-serif;line-height:1.7;border-radius:12px">
+        <p style="font-size:22px;font-weight:bold;margin:0 0 20px">SerieLat</p>
+        <p>${escapeHtml(hello)}</p>
+        <p>${text.body}</p>
+        <p style="margin:28px 0"><a href="${escapeHtml(resetUrl)}" style="display:inline-block;background:#c93a2b;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold">${text.button}</a></p>
+        <p style="color:#a8a29e;font-size:13px">${text.ignore}</p>
+      </div>`
+  });
 };

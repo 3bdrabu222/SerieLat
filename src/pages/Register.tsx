@@ -60,7 +60,7 @@ export const Register = () => {
     } catch (err: any) {
       // Display error and keep user on register page
       console.error('Registration error:', err);
-      const errorMessage = err.response?.data?.message || 'Registration failed. Please try again.';
+      const errorMessage = t(err.response?.data?.message || 'Registration failed. Please try again.');
       setError(errorMessage);
       setLoading(false);
       // Don't navigate, don't reset form - keep the entered values

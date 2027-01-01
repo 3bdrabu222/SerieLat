@@ -1,7 +1,7 @@
 import { t } from '../lib/i18n';
 import { useState, useEffect } from 'react';
 import { Heart } from 'lucide-react';
-import { API_URL } from '../api/axiosClient';
+import axiosClient from '../api/axiosClient';
 import { useAuth } from '../context/AuthContext';
 
 interface Person {
@@ -31,19 +31,8 @@ export const FavoritePersonButton = ({ person, variant = 'icon' }: FavoritePerso
 
   const checkIfFavorite = async () => {
     try {
-      const token = localStorage.getItem('accessToken');
-      if (!token) return;
-
-      const response = await fetch(`${API_URL}/favorites/people/check/${person.id}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setIsFavorite(data.isFavorite);
-      }
+      const { data } = await axiosClient.get(`/favorites/people/check/${person.id}`);
+      setIsFavorite(data.isFavorite);
     } catch (error) {
       console.error('Error checking favorite:', error);
     }
@@ -63,56 +52,20 @@ export const FavoritePersonButton = ({ person, variant = 'icon' }: FavoritePerso
     setError('');
 
     try {
-      const token = localStorage.getItem('accessToken');
-      if (!token) {
-        setError(t('Please login to add favorites'));
-        setTimeout(() => setError(''), 3000);
-        return;
-      }
-
       if (isFavorite) {
-        // Remove from favorites
-        const response = await fetch(`${API_URL}/favorites/people/remove/${person.id}`, {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
-
-        if (response.ok) {
-          setIsFavorite(false);
-        } else {
-          const data = await response.json();
-          setError(data.message || t('Failed to remove favorite'));
-          setTimeout(() => setError(''), 3000);
-        }
+        await axiosClient.delete(`/favorites/people/remove/${person.id}`);
       } else {
-        // Add to favorites
-        const response = await fetch(`${API_URL}/favorites/people/add`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
-          body: JSON.stringify({
-            id: person.id,
-            name: person.name,
-            profile_path: person.profile_path,
-            known_for_department: person.known_for_department,
-            popularity: person.popularity
-          })
+        await axiosClient.post('/favorites/people/add', {
+          id: person.id,
+          name: person.name,
+          profile_path: person.profile_path,
+          known_for_department: person.known_for_department,
+          popularity: person.popularity
         });
-
-        if (response.ok) {
-          setIsFavorite(true);
-        } else {
-          const data = await response.json();
-          setError(data.message || t('Failed to add favorite'));
-          setTimeout(() => setError(''), 3000);
-        }
       }
+      setIsFavorite(!isFavorite);
     } catch (err: any) {
-      setError(err.message || t('Something went wrong'));
+      setError(err.response?.data?.message || t('Something went wrong'));
       setTimeout(() => setError(''), 3000);
     } finally {
       setLoading(false);

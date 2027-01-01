@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import axiosClient from '../api/axiosClient';
+import axiosClient, { SESSION_ENDED } from '../api/axiosClient';
 
 interface User {
   id: string;
@@ -27,6 +27,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Check if user is authenticated on mount
   useEffect(() => {
     checkAuth();
+    const signOut = () => setUser(null);
+    window.addEventListener(SESSION_ENDED, signOut);
+    return () => window.removeEventListener(SESSION_ENDED, signOut);
   }, []);
 
   const checkAuth = async () => {
@@ -40,16 +43,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // Try to get user profile
       const { data } = await axiosClient.get('/user/profile');
       setUser(data.user);
-    } catch (error) {
-      // Token invalid or expired, try refresh
-      try {
-        const { data } = await axiosClient.post('/auth/refresh-token');
-        localStorage.setItem('accessToken', data.accessToken);
-        setUser(data.user);
-      } catch (refreshError) {
-        localStorage.removeItem('accessToken');
-        setUser(null);
-      }
+    } catch {
+      // axiosClient has already tried to renew the session
+      setUser(null);
     } finally {
       setLoading(false);
     }

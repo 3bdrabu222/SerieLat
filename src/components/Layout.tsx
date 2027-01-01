@@ -187,7 +187,7 @@ export function Layout() {
   }, []);
 
   // These pages open with artwork running under the header.
-  const overArt = !scrolled && (pathname === '/' || /^\/((movie|series)\/\d+|login$|register$)/.test(pathname));
+  const overArt = !scrolled && (pathname === '/' || /^\/((movie|series)\/\d+|login$|register$|forgot-password$|reset-password\/)/.test(pathname));
   const navLink = ({ isActive }: { isActive: boolean }) =>
     cn('flex h-10 items-center rounded-md px-3 text-[15px] font-medium transition-colors', isActive ? 'text-red-600 dark:text-red-400' : 'hover:bg-gray-500/20', isActive && overArt && 'text-red-400');
   const popover = 'absolute top-full mt-2 rounded-lg bg-white p-3 text-gray-900 shadow-2xl ring-1 ring-black/5 dark:bg-gray-800 dark:text-gray-100 dark:ring-white/10';
@@ -262,7 +262,7 @@ export function Layout() {
       </nav>
 
       {searchOpen && <SearchDialog onClose={() => setSearchOpen(false)} />}
-      <Suspense fallback={null}><ChatBot /></Suspense>
+      {pathname !== '/serielat-ai' && <Suspense fallback={null}><ChatBot /></Suspense>}
     </div>
   );
 }
