@@ -58,7 +58,7 @@ export const register = async (req, res) => {
 
     // Until email is set up, people can still join
     if (!emailReady()) {
-      console.warn('Sign-up without email verification: BREVO_API_KEY or BREVO_EMAIL is not set');
+      console.warn('Sign-up without email verification: GMAIL_RELAY_URL or GMAIL_RELAY_SECRET is not set');
       await User.create({ ...details, role: 'user', isVerified: false });
       return res.status(201).json({ message: 'Registration successful! You can now log in.' });
     }

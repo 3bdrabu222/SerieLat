@@ -128,7 +128,7 @@ export const forgotPassword = async (req, res) => {
     }
 
     if (!emailReady()) {
-      console.error('Password reset is off: BREVO_API_KEY or BREVO_EMAIL is not set');
+      console.error('Password reset is off: GMAIL_RELAY_URL or GMAIL_RELAY_SECRET is not set');
       return res.status(503).json({ message: 'Password reset is unavailable right now. Please try again later.' });
     }
 

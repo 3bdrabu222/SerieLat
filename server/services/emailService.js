@@ -1,7 +1,5 @@
-/** Render's free plan blocks the usual SMTP ports, so mail goes through Brevo's HTTPS API. */
-const BREVO_URL = 'https://api.brevo.com/v3/smtp/email';
-
-export const emailReady = () => Boolean(process.env.BREVO_API_KEY && process.env.BREVO_EMAIL);
+/** Mail goes out through the site's Gmail account; see gmail-relay/Code.gs. */
+export const emailReady = () => Boolean(process.env.GMAIL_RELAY_URL && process.env.GMAIL_RELAY_SECRET);
 
 const TEXT = {
   reset: {
@@ -41,23 +39,16 @@ const layout = (lang, parts) => `
     ${parts.join('\n    ')}
   </div>`;
 
-async function send(to, subject, textContent, htmlContent) {
-  const res = await fetch(BREVO_URL, {
+async function send(to, subject, text, html) {
+  const res = await fetch(process.env.GMAIL_RELAY_URL, {
     method: 'POST',
-    headers: { 'api-key': process.env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({
-      sender: { name: 'SerieLat', email: process.env.BREVO_EMAIL },
-      to: [{ email: to }],
-      subject,
-      textContent,
-      htmlContent
-    }),
-    signal: AbortSignal.timeout(10000)
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ secret: process.env.GMAIL_RELAY_SECRET, to, subject, text, html }),
+    signal: AbortSignal.timeout(20000)
   });
-  if (!res.ok) {
-    const { code, message } = await res.json().catch(() => ({}));
-    throw new Error(`Brevo ${res.status} ${code || ''} ${message || ''}`.trim());
-  }
+  // Apps Script answers 200 even when it fails, and with a web page when it is not deployed right
+  const answer = await res.json().catch(() => null);
+  if (!answer?.ok) throw new Error(`Gmail relay ${res.status} ${answer?.error || 'did not answer as expected'}`);
 }
 
 export const sendPasswordResetEmail = (to, resetUrl, name, lang) => {
