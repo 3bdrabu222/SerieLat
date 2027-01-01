@@ -17,7 +17,7 @@ Create `.env` file for sensitive data:
 
 ```env
 # .env (DO NOT COMMIT THIS FILE)
-VITE_GEMINI_API_KEY=AIzaSyAErJI9xz33X-2vW7GuMaII5L7n-PygPi8
+VITE_GEMINI_API_KEY=your-gemini-key
 VITE_TMDB_API_KEY=be6a15cd5e66f9474ea44c6f4bdf41bd
 ```
 
@@ -158,7 +158,7 @@ git push -u origin main
 
 In Render dashboard, add:
 ```
-GEMINI_API_KEY=AIzaSyAErJI9xz33X-2vW7GuMaII5L7n-PygPi8
+GEMINI_API_KEY=your-gemini-key
 TMDB_API_KEY=be6a15cd5e66f9474ea44c6f4bdf41bd
 FRONTEND_URL=https://serielat.onrender.com
 ```

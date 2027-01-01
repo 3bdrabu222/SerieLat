@@ -15,7 +15,7 @@ app.use(express.json());
 // Configuration
 const TMDB_API_KEY = 'be6a15cd5e66f9474ea44c6f4bdf41bd';
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'AIzaSyAErJI9xz33X-2vW7GuMaII5L7n-PygPi8';
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent';
 
 // Chat endpoint

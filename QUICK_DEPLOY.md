@@ -46,7 +46,7 @@ git push -u origin main
 
 5. Click **"Advanced"** → **"Add Environment Variable"**:
    ```
-   GEMINI_API_KEY = AIzaSyAErJI9xz33X-2vW7GuMaII5L7n-PygPi8
+   GEMINI_API_KEY = your-gemini-key
    TMDB_API_KEY = be6a15cd5e66f9474ea44c6f4bdf41bd
    PORT = 3001
    ```
