@@ -6,13 +6,17 @@ import { Send, Bot, User, Loader2, Sparkles, Plus, MessageSquare, Trash2, Menu, 
 import ShinyText from '../components/reactbits/ShinyText';
 import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
-import { askAssistant, mediaPath, type ChatMedia } from '../api/chat';
+import { mediaPath, type ChatMedia } from '../api/chat';
+import { useAssistant, type ActionResult } from '../lib/assistant';
+import { ActionResults } from '../components/ActionResults';
 
 interface Message {
   id: string;
   text: string;
   sender: 'user' | 'ai';
   media?: ChatMedia[];
+  suggestions?: string[];
+  results?: ActionResult[];
   timestamp: Date;
 }
 
@@ -29,6 +33,7 @@ const MAX_CHAT_SESSIONS = 20; // Maximum number of chats to keep
 export function SerieLatAI() {
   useTitle(t('SerieLat AI'));
   const { isAuthenticated, user } = useAuth();
+  const { ask, perform } = useAssistant();
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
   const [currentChatId, setCurrentChatId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -94,7 +99,7 @@ export function SerieLatAI() {
     
     // Start new chat for guest users or first-time users
     startNewChat();
-  }, [isAuthenticated, user]);
+  }, [isAuthenticated, user?.id]);
 
   // Save current chat to sessions whenever messages change
   useEffect(() => {
@@ -141,31 +146,32 @@ export function SerieLatAI() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages, isLoading]);
 
-  const sendMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!inputValue.trim() || isLoading) return;
+  const sendMessage = async (e?: React.FormEvent, text = inputValue) => {
+    e?.preventDefault();
+
+    if (!text.trim() || isLoading) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
-      text: inputValue.trim(),
+      text: text.trim(),
       sender: 'user',
       timestamp: new Date()
     };
 
     setMessages(prev => [...prev, userMessage]);
-    const userMessageText = inputValue.trim();
     setInputValue('');
     setIsLoading(true);
 
     try {
-      const data = await askAssistant(userMessageText, messages.map(m => ({ role: m.sender === 'user' ? 'user' : 'assistant', content: m.text })));
+      const data = await ask(text.trim(), messages.map(m => ({ role: m.sender === 'user' ? 'user' : 'assistant', content: m.text, media: m.media })));
 
       const aiMessage: Message = {
         id: (Date.now() + 1).toString(),
         text: data.message,
         sender: 'ai',
         media: data.mediaResults,
+        suggestions: data.suggestions,
+        results: data.results,
         timestamp: new Date()
       };
 
@@ -409,6 +415,18 @@ export function SerieLatAI() {
                       ))}
                     </div>
                   )}
+                  <ActionResults
+                    results={message.results}
+                    perform={perform}
+                    onChange={results => setMessages(prev => prev.map(m => (m.id === message.id ? { ...m, results } : m)))}
+                  />
+                  {index === messages.length - 1 && !isLoading && !!message.suggestions?.length && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {message.suggestions.map(s => (
+                        <button key={s} onClick={() => sendMessage(undefined, s)} className="rounded-full border border-gray-300 px-3 py-1.5 text-start text-xs hover:border-red-500 dark:border-gray-600">{s}</button>
+                      ))}
+                    </div>
+                  )}
                   <p className={`text-[10px] sm:text-xs mt-1.5 sm:mt-2 ${
                     message.sender === 'user' 
                       ? 'text-red-200' 
@@ -470,7 +488,7 @@ export function SerieLatAI() {
             </button>
           </form>
           <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-2 sm:mt-3 text-center px-2">
-            <span className="hidden sm:inline">{t('Press Enter to send •')} </span>{t('Chat history saved locally')}
+            <span className="hidden sm:inline">{t('Press Enter to send •')} </span>{t('Chat history saved locally')} • {t('Your messages and list titles are sent to Google Gemini to write the answers.')}
           </p>
         </div>
       </div>

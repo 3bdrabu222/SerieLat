@@ -1,5 +1,7 @@
 import { isArabic, t } from '../lib/i18n';
-import { askAssistant, mediaPath, type ChatMedia } from '../api/chat';
+import { mediaPath, type ChatMedia } from '../api/chat';
+import { useAssistant, type ActionResult } from '../lib/assistant';
+import { ActionResults } from './ActionResults';
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, X, Send, Trash2, Mic, Film, Tv, User as UserIcon, Sparkles, Loader2 } from 'lucide-react';
@@ -12,6 +14,7 @@ interface Message {
   timestamp: Date;
   suggestions?: string[];
   mediaResults?: ChatMedia[];
+  results?: ActionResult[];
 }
 
 export function ChatBot() {
@@ -22,6 +25,7 @@ export function ChatBot() {
   const [isListening, setIsListening] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const { ask, perform } = useAssistant();
 
   const quickActions = [
     { icon: Film, text: t('Find a movie') },
@@ -40,7 +44,7 @@ export function ChatBot() {
       const welcomeMessage: Message = {
         id: '0',
         role: 'assistant',
-        content: t("👋 Hi! I'm your SerieLat AI assistant.\n\nI can help you:\n• Find movies & TV shows\n• Get personalized recommendations\n• Search for actors\n• Navigate the website\n\nJust type what you're looking for!"),
+        content: t("👋 Hi! I'm your SerieLat AI assistant.\n\nI can help you:\n• Find movies & TV shows\n• Get personalized recommendations\n• Search for actors\n• Tell you where to watch\n• Add to your lists, play trailers and open pages\n\nJust type what you're looking for!"),
         timestamp: new Date(),
         suggestions: [
           t("Search for a movie"),
@@ -73,7 +77,7 @@ export function ChatBot() {
     setIsLoading(true);
 
     try {
-      const data = await askAssistant(text, messages);
+      const data = await ask(text, messages.map(m => ({ role: m.role, content: m.content, media: m.mediaResults })));
 
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
@@ -82,18 +86,13 @@ export function ChatBot() {
         timestamp: new Date(),
         suggestions: data.suggestions,
         mediaResults: data.mediaResults,
+        results: data.results,
       };
 
       setMessages(prev => [...prev, assistantMessage]);
 
-      // Handle navigation if suggested
-      const page = data.navigation;
-      if (page) {
-        setTimeout(() => {
-          navigate(page);
-          setIsOpen(false);
-        }, 1000);
-      }
+      // Get out of the way of the page or trailer that is opening
+      if (data.leaves) setTimeout(() => setIsOpen(false), 1000);
     } catch (error) {
       console.error('Chat error:', error);
       const errorMessage: Message = {
@@ -258,6 +257,12 @@ export function ChatBot() {
                       </div>
                     )}
 
+                    <ActionResults
+                      results={message.results}
+                      perform={perform}
+                      onChange={results => setMessages(prev => prev.map(m => (m.id === message.id ? { ...m, results } : m)))}
+                    />
+
                     {/* Suggestions */}
                     {message.suggestions && message.suggestions.length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-2">
@@ -341,6 +346,7 @@ export function ChatBot() {
                   <Send className="w-5 h-5" />
                 </button>
               </div>
+              <p className="mt-2 text-center text-[10px] text-gray-500 dark:text-gray-400">{t('Your messages and list titles are sent to Google Gemini to write the answers.')}</p>
             </div>
           </motion.div>
         )}
