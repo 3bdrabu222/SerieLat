@@ -14,6 +14,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  updateName: (name: string) => Promise<void>;
   isAuthenticated: boolean;
   isAdmin: boolean;
 }
@@ -78,12 +79,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const updateName = async (name: string) => {
+    const { data } = await axiosClient.put('/user/profile', { name });
+    setUser(data.user);
+  };
+
   const value = {
     user,
     loading,
     login,
     register,
     logout,
+    updateName,
     isAuthenticated: !!user,
     isAdmin: user?.role === 'admin'
   };

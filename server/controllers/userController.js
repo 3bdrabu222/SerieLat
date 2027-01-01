@@ -31,10 +31,10 @@ export const getProfile = async (req, res) => {
 // Update user profile
 export const updateProfile = async (req, res) => {
   try {
-    const { name } = req.body;
+    const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
 
-    if (!name) {
-      return res.status(400).json({ message: 'Name is required' });
+    if (!name || name.length > 60) {
+      return res.status(400).json({ message: 'Name must be 1 to 60 characters' });
     }
 
     const user = await User.findByIdAndUpdate(
@@ -42,6 +42,10 @@ export const updateProfile = async (req, res) => {
       { name },
       { new: true }
     ).select('-password');
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
 
     res.json({
       message: 'Profile updated successfully',
@@ -114,7 +118,7 @@ export const changePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
 
-    if (!currentPassword || !newPassword) {
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || !currentPassword || !newPassword) {
       return res.status(400).json({ message: 'Current password and new password are required' });
     }
 
@@ -141,6 +145,9 @@ export const changePassword = async (req, res) => {
     user.password = await bcrypt.hash(newPassword, salt);
     
     await user.save();
+
+    // Sign out every other device, in case the old password was known to someone else
+    await RefreshToken.deleteMany({ user: user._id, token: { $ne: req.cookies?.refreshToken } });
 
     res.json({ message: 'Password changed successfully' });
   } catch (err) {

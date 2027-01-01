@@ -1,7 +1,8 @@
 import { useTitle } from '../lib/hooks';
-import { t } from '../lib/i18n';
+import { t, DATE_LOCALE } from '../lib/i18n';
 import { useState, useEffect } from 'react';
 import axiosClient from '../api/axiosClient';
+import { useAuth } from '../context/AuthContext';
 import { Shield, Users, Trash2 } from 'lucide-react';
 
 interface User {
@@ -14,6 +15,7 @@ interface User {
 
 export const AdminDashboard = () => {
   useTitle(t('Admin'));
+  const { user: me } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -144,23 +146,23 @@ export const AdminDashboard = () => {
                         className={`px-3 py-1 rounded-full text-xs font-semibold ${
                           user.role === 'admin'
                             ? 'bg-red-600 text-white'
-                            : 'bg-red-600 text-white'
+                            : 'bg-gray-600 text-white'
                         }`}
                       >
-                        {user.role}
+                        {t(user.role)}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-gray-300">
-                      {new Date(user.createdAt).toLocaleDateString()}
+                      {new Date(user.createdAt).toLocaleDateString(DATE_LOCALE)}
                     </td>
                     <td className="px-6 py-4">
-                      <button
+                      {user.id !== me?.id && <button
                         onClick={() => handleDeleteUser(user.id)}
                         className="text-red-500 hover:text-red-400 transition"
                         title={t('Delete user')}
                       >
                         <Trash2 size={18} />
-                      </button>
+                      </button>}
                     </td>
                   </tr>
                 ))}

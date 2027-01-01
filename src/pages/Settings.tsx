@@ -6,17 +6,14 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   User,
-  Bell,
   Shield,
   Globe,
   Palette,
   Mail,
   Lock,
   Trash2,
-  Camera,
   Eye,
   EyeOff,
-  Smartphone,
   Monitor,
   Sun,
   Moon,
@@ -37,20 +34,12 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-type SettingsTab = 'profile' | 'notifications' | 'privacy' | 'appearance' | 'language' | 'about';
-
-interface Device {
-  id: string;
-  name: string;
-  location: string;
-  lastActive: string;
-  current: boolean;
-}
+type SettingsTab = 'profile' | 'privacy' | 'appearance' | 'language' | 'about';
 
 export function Settings() {
   useTitle(t('Settings'));
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, updateName } = useAuth();
   
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
   const [isSaving, setIsSaving] = useState(false);
@@ -58,8 +47,7 @@ export function Settings() {
   
   // Profile Settings
   const [name, setName] = useState(user?.name || '');
-  const [email, setEmail] = useState(user?.email || '');
-  const [avatar, setAvatar] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState('');
   
   // Password Change
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -78,50 +66,6 @@ export function Settings() {
     (localStorage.getItem('theme') as 'light' | 'dark' | 'system') || 'dark'
   );
   
-  // Notification Settings
-  const [emailNotifications, setEmailNotifications] = useState(
-    localStorage.getItem('emailNotifications') !== 'false'
-  );
-  const [pushNotifications, setPushNotifications] = useState(
-    localStorage.getItem('pushNotifications') !== 'false'
-  );
-  const [newReleases, setNewReleases] = useState(
-    localStorage.getItem('newReleases') !== 'false'
-  );
-  const [recommendations, setRecommendations] = useState(
-    localStorage.getItem('recommendations') !== 'false'
-  );
-  
-  // Privacy Settings
-  const [twoFactorAuth, setTwoFactorAuth] = useState(
-    localStorage.getItem('twoFactorAuth') === 'true'
-  );
-  const [showActivity, setShowActivity] = useState(
-    localStorage.getItem('showActivity') !== 'false'
-  );
-  const [publicProfile, setPublicProfile] = useState(
-    localStorage.getItem('publicProfile') !== 'false'
-  );
-  
-  
-  // Session Management
-  const [devices] = useState<Device[]>([
-    {
-      id: '1',
-      name: t('Windows PC'),
-      location: 'New York, USA',
-      lastActive: 'Active now',
-      current: true
-    },
-    {
-      id: '2',
-      name: t('iPhone 13'),
-      location: 'New York, USA',
-      lastActive: '2 hours ago',
-      current: false
-    }
-  ]);
-
   useEffect(() => {
     // Apply theme
     if (theme === 'dark') {
@@ -140,22 +84,16 @@ export function Settings() {
 
   const handleSaveSettings = async () => {
     setIsSaving(true);
-    
-    // Save to localStorage
-    localStorage.setItem('emailNotifications', emailNotifications.toString());
-    localStorage.setItem('pushNotifications', pushNotifications.toString());
-    localStorage.setItem('newReleases', newReleases.toString());
-    localStorage.setItem('recommendations', recommendations.toString());
-    localStorage.setItem('twoFactorAuth', twoFactorAuth.toString());
-    localStorage.setItem('showActivity', showActivity.toString());
-    localStorage.setItem('publicProfile', publicProfile.toString());
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    setIsSaving(false);
-    setSaveSuccess(true);
-    setTimeout(() => setSaveSuccess(false), 3000);
+    setSaveError('');
+    try {
+      await updateName(name.trim());
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+    } catch (error: any) {
+      setSaveError(t(error.response?.data?.message || 'Could not save. Please try again.'));
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handlePasswordChange = async () => {
@@ -195,27 +133,8 @@ export function Settings() {
     }
   };
 
-  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setAvatar(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleClearHistory = () => {
-    if (window.confirm('Are you sure you want to clear your browsing history?')) {
-      localStorage.removeItem('searchHistory');
-      alert(t('History cleared successfully!'));
-    }
-  };
-
   const tabs = [
     { id: 'profile', label: t('Profile'), icon: User },
-    { id: 'notifications', label: t('Notifications'), icon: Bell },
     { id: 'privacy', label: t('Privacy & Security'), icon: Shield },
     { id: 'appearance', label: t('Appearance'), icon: Palette },
     { id: 'language', label: t('Language'), icon: Globe },
@@ -295,34 +214,8 @@ export function Settings() {
                       {t('Profile Settings')}
                     </h2>
                     
-                    {/* Avatar Upload */}
-                    <div className="flex items-center gap-6 mb-8">
-                      <div className="relative group">
-                        <div className="w-24 h-24 rounded-full bg-red-600 flex items-center justify-center text-white text-3xl font-bold overflow-hidden">
-                          {avatar ? (
-                            <img src={avatar} alt="Avatar" className="w-full h-full object-cover" />
-                          ) : (
-                            user?.name?.charAt(0).toUpperCase()
-                          )}
-                        </div>
-                        <label className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                          <Camera className="w-6 h-6 text-white" />
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={handleAvatarUpload}
-                            className="hidden"
-                          />
-                        </label>
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                          {t('Profile Picture')}
-                        </h3>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">
-                          {t('Click to upload a new avatar')}
-                        </p>
-                      </div>
+                    <div className="w-24 h-24 mb-8 rounded-full bg-red-600 flex items-center justify-center text-white text-3xl font-bold">
+                      {user?.name?.charAt(0).toUpperCase()}
                     </div>
 
                     {/* Name & Email */}
@@ -335,6 +228,7 @@ export function Settings() {
                           type="text"
                           value={name}
                           onChange={(e) => setName(e.target.value)}
+                          maxLength={60}
                           className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all text-gray-900 dark:text-white"
                         />
                       </div>
@@ -344,15 +238,25 @@ export function Settings() {
                         </label>
                         <input
                           type="email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all text-gray-900 dark:text-white"
+                          value={user?.email || ''}
+                          readOnly
+                          dir="ltr"
+                          className="opacity-70 cursor-not-allowed w-full px-4 py-3 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all text-gray-900 dark:text-white"
                         />
                       </div>
                     </div>
+                  </div>
+                </div>
+              )}
 
-                    {/* Password & Delete */}
-                    <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700 space-y-4">
+              {/* Privacy Tab */}
+              {activeTab === 'privacy' && (
+                <div className="space-y-6">
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+                    {t('Privacy & Security')}
+                  </h2>
+                  
+                  <div className="space-y-4">
                       <button
                         onClick={() => setShowPasswordModal(true)}
                         className="flex items-center gap-2 px-6 py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium transition-all "
@@ -369,133 +273,6 @@ export function Settings() {
                         {t('Delete Account')}
                       </button>
                     </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Notifications Tab */}
-              {activeTab === 'notifications' && (
-                <div className="space-y-6">
-                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-                    {t('Notification Preferences')}
-                  </h2>
-                  
-                  <div className="space-y-4">
-                    <ToggleCard
-                      icon={Mail}
-                      title={t('Email Notifications')}
-                      description={t('Receive updates via email')}
-                      checked={emailNotifications}
-                      onChange={setEmailNotifications}
-                    />
-                    
-                    <ToggleCard
-                      icon={Bell}
-                      title={t('Push Notifications')}
-                      description={t('Receive push notifications in browser')}
-                      checked={pushNotifications}
-                      onChange={setPushNotifications}
-                    />
-                    
-                    <ToggleCard
-                      icon={Smartphone}
-                      title={t('New Releases')}
-                      description={t('Get notified about new movies and shows')}
-                      checked={newReleases}
-                      onChange={setNewReleases}
-                    />
-                    
-                    <ToggleCard
-                      icon={Monitor}
-                      title={t('Recommendations')}
-                      description={t('Receive personalized recommendations')}
-                      checked={recommendations}
-                      onChange={setRecommendations}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Privacy Tab */}
-              {activeTab === 'privacy' && (
-                <div className="space-y-6">
-                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-                    {t('Privacy & Security')}
-                  </h2>
-                  
-                  <div className="space-y-4">
-                    <ToggleCard
-                      icon={Shield}
-                      title={t('Two-Factor Authentication')}
-                      description={t('Add an extra layer of security')}
-                      checked={twoFactorAuth}
-                      onChange={setTwoFactorAuth}
-                    />
-                    
-                    <ToggleCard
-                      icon={Eye}
-                      title={t('Show Activity')}
-                      description={t('Let others see your watch activity')}
-                      checked={showActivity}
-                      onChange={setShowActivity}
-                    />
-                    
-                    <ToggleCard
-                      icon={User}
-                      title={t('Public Profile')}
-                      description={t('Make your profile visible to everyone')}
-                      checked={publicProfile}
-                      onChange={setPublicProfile}
-                    />
-                  </div>
-
-                  {/* Active Sessions */}
-                  <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-                      {t('Active Sessions')}
-                    </h3>
-                    <div className="space-y-3">
-                      {devices.map((device) => (
-                        <div
-                          key={device.id}
-                          className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl"
-                        >
-                          <div className="flex items-center gap-3">
-                            <Monitor className="w-5 h-5 text-gray-500 dark:text-gray-400" />
-                            <div>
-                              <p className="font-medium text-gray-900 dark:text-white">
-                                {device.name}
-                                {device.current && (
-                                  <span className="ms-2 text-xs bg-green-500 text-white px-2 py-0.5 rounded-full">
-                                    {t('Current')}
-                                  </span>
-                                )}
-                              </p>
-                              <p className="text-sm text-gray-500 dark:text-gray-400">
-                                {device.location} • {device.lastActive}
-                              </p>
-                            </div>
-                          </div>
-                          {!device.current && (
-                            <button className="text-red-500 hover:text-red-600 text-sm font-medium">
-                              {t('Revoke')}
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Clear History */}
-                  <div className="mt-6">
-                    <button
-                      onClick={handleClearHistory}
-                      className="flex items-center gap-2 px-6 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-xl font-medium transition-all"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      {t('Clear Browsing History')}
-                    </button>
-                  </div>
                 </div>
               )}
 
@@ -662,7 +439,7 @@ export function Settings() {
                       </div>
                       <div className="flex items-center gap-2">
                         <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>{t('APIs:')}</strong> {t('TMDB + Resend')}</span>
+                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>{t('APIs:')}</strong> {t('TMDB + Brevo')}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <div className="w-2 h-2 bg-red-500 rounded-full"></div>
@@ -670,7 +447,7 @@ export function Settings() {
                       </div>
                       <div className="flex items-center gap-2">
                         <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>{t('Auth:')}</strong> {t('JWT + Email Verification')}</span>
+                        <span className="text-sm text-gray-700 dark:text-gray-300"><strong>{t('Auth:')}</strong> {t('JWT')}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <div className="w-2 h-2 bg-red-500 rounded-full"></div>
@@ -786,11 +563,11 @@ export function Settings() {
                 </div>
               )}
 
-              {/* Save Button */}
-              <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700 flex items-center gap-4">
+              {/* Save Button: the other tabs apply their changes straight away */}
+              {activeTab === 'profile' && <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700 flex items-center gap-4">
                 <button
                   onClick={handleSaveSettings}
-                  disabled={isSaving}
+                  disabled={isSaving || !name.trim() || name.trim() === user?.name}
                   className="flex items-center gap-2 px-8 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-semibold transition-all disabled:opacity-50"
                 >
                   {isSaving ? (
@@ -816,7 +593,8 @@ export function Settings() {
                     {t('Saved successfully!')}
                   </motion.span>
                 )}
-              </div>
+                {saveError && <span role="alert" className="text-red-500 font-medium">{saveError}</span>}
+              </div>}
             </motion.div>
           </AnimatePresence>
         </div>
@@ -915,31 +693,6 @@ export function Settings() {
 }
 
 // Reusable Components
-function ToggleCard({ icon: Icon, title, description, checked, onChange }: any) {
-  return (
-    <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-all">
-      <div className="flex items-center gap-3">
-        <div className="p-2 bg-red-100 dark:bg-red-900/30 rounded-lg">
-          <Icon className="w-5 h-5 text-red-600 dark:text-red-400" />
-        </div>
-        <div>
-          <p className="font-medium text-gray-900 dark:text-white">{title}</p>
-          <p className="text-sm text-gray-500 dark:text-gray-400">{description}</p>
-        </div>
-      </div>
-      <label className="relative inline-flex items-center cursor-pointer">
-        <input
-          type="checkbox"
-          checked={checked}
-          onChange={(e) => onChange(e.target.checked)}
-          className="sr-only peer"
-        />
-        <div className="w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gradient-to-r peer-checked:from-blue-500 peer-checked:to-purple-500"></div>
-      </label>
-    </div>
-  );
-}
-
 function ThemeCard({ icon: Icon, title, selected, onClick }: any) {
   return (
     <button

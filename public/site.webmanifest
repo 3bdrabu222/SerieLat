@@ -1,0 +1,12 @@
+{
+  "name": "SerieLat",
+  "short_name": "SerieLat",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#120f0e",
+  "theme_color": "#120f0e",
+  "icons": [
+    { "src": "/icon.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/tv-icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

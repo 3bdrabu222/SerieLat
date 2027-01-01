@@ -45,7 +45,7 @@ export const Profile = () => {
                 </div>
                 <div>
                   <p className="text-gray-400 text-sm">{t('Account Role')}</p>
-                  <p className="text-white font-semibold capitalize">{user.role}</p>
+                  <p className="text-white font-semibold capitalize">{t(user.role)}</p>
                 </div>
               </div>
 

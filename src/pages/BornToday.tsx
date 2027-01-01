@@ -16,6 +16,42 @@ interface Person {
   age?: number;
 }
 
+const getJson = async (url: string) => {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${res.status} from ${new URL(url).host}`);
+  return res.json();
+};
+
+/**
+ * TMDB cannot search by birthday, so Wikipedia lists today's births and TMDB
+ * supplies the matching person. The birthday is compared again on TMDB, which
+ * rules out someone else with the same name.
+ */
+async function findBornToday(): Promise<Person[]> {
+  const now = new Date();
+  const monthDay = `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const { births } = await getJson(`https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/births/${monthDay.replace('-', '/')}`);
+  const names: string[] = births
+    .filter((b: any) => b.year > 1900 && /act(or|ress)|film|director|comedian|screenwriter|television|singer/i.test(b.pages?.[0]?.description ?? ''))
+    .map((b: any) => b.pages[0].titles.normalized.replace(/ \(.*\)$/, ''))
+    .slice(0, 50);
+
+  const found = await Promise.all(names.map(async name => {
+    try {
+      const { results } = await getJson(`${TMDB_BASE_URL}/search/person?api_key=${TMDB_API_KEY}&language=${TMDB_LANG}&query=${encodeURIComponent(name)}`);
+      if (!results[0]) return null;
+      const details = await getJson(`${TMDB_BASE_URL}/person/${results[0].id}?api_key=${TMDB_API_KEY}&language=${TMDB_LANG}`);
+      if (details.birthday?.slice(5) !== monthDay) return null;
+      return { ...details, age: details.deathday ? undefined : now.getFullYear() - Number(details.birthday.slice(0, 4)) } as Person;
+    } catch {
+      return null;
+    }
+  }));
+
+  const unique = new Map(found.flatMap(p => (p ? [[p.id, p] as const] : [])));
+  return [...unique.values()].sort((a, b) => Number(!!b.profile_path) - Number(!!a.profile_path) || b.popularity - a.popularity);
+}
+
 export function BornToday() {
   useTitle(t('Born Today'));
   const [people, setPeople] = useState<Person[]>([]);
@@ -28,64 +64,7 @@ export function BornToday() {
         setLoading(true);
         setError(null);
 
-        // Get today's date
-        const today = new Date();
-        const month = today.getMonth() + 1;
-        const day = today.getDate();
-
-        // Fetch popular people from multiple pages to increase chances
-        const pagePromises = [];
-        for (let page = 1; page <= 5; page++) {
-          pagePromises.push(
-            fetch(`${TMDB_BASE_URL}/person/popular?api_key=${TMDB_API_KEY}&language=${TMDB_LANG}&page=${page}`)
-              .then(res => res.json())
-          );
-        }
-        
-        const pagesData = await Promise.all(pagePromises);
-        const allPeople = pagesData.flatMap(data => data.results);
-
-        // Fetch detailed info for each person to get birthday
-        const detailedPeoplePromises = allPeople.map(async (person: Person) => {
-          try {
-            const detailRes = await fetch(
-              `${TMDB_BASE_URL}/person/${person.id}?api_key=${TMDB_API_KEY}&language=${TMDB_LANG}`
-            );
-            const detailData = await detailRes.json();
-            return {
-              ...person,
-              birthday: detailData.birthday,
-              deathday: detailData.deathday
-            };
-          } catch {
-            return null;
-          }
-        });
-
-        const detailedPeople = (await Promise.all(detailedPeoplePromises)).filter(p => p !== null);
-        
-        // Filter people born today
-        const bornToday = detailedPeople.filter(person => {
-          if (!person || !person.birthday) return false;
-          const birthDate = new Date(person.birthday);
-          return birthDate.getMonth() + 1 === month && birthDate.getDate() === day;
-        });
-
-        // Calculate age and sort by popularity
-        const peopleWithAge = bornToday.map(person => {
-          if (person.birthday) {
-            const birthYear = new Date(person.birthday).getFullYear();
-            const currentYear = today.getFullYear();
-            return {
-              ...person,
-              age: currentYear - birthYear
-            };
-          }
-          return person;
-        });
-
-        peopleWithAge.sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
-        setPeople(peopleWithAge);
+        setPeople(await findBornToday());
       } catch (err) {
         console.error('Error fetching people born today:', err);
         setError(t('Failed to load celebrities. Please try again later.'));
@@ -183,7 +162,7 @@ export function BornToday() {
                       {person.name}
                     </h3>
                     <p className="text-white/80 text-xs">
-                      {person.known_for_department}
+                      {t(person.known_for_department)}
                     </p>
                   </div>
                 </div>
@@ -195,8 +174,8 @@ export function BornToday() {
                   {person.name}
                 </h3>
                 <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                  {person.known_for_department}
-                  {person.age && ` • ${person.age} years`}
+                  {t(person.known_for_department)}
+                  {person.age && ` • ${person.age} ${t('years')}`}
                 </p>
               </div>
             </Link>

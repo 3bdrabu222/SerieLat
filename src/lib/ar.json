@@ -512,5 +512,12 @@
   "Current password is incorrect": "كلمة المرور الحالية غير صحيحة",
   "Server error during login": "حدث خطأ في الخادم. حاول مجدداً.",
   "Server error during registration": "حدث خطأ في الخادم. حاول مجدداً.",
-  "Accounts are temporarily unavailable. Please try again shortly.": "خدمة الحسابات متوقفة مؤقتاً. حاول بعد قليل."
+  "Accounts are temporarily unavailable. Please try again shortly.": "خدمة الحسابات متوقفة مؤقتاً. حاول بعد قليل.",
+  "user": "مستخدم",
+  "admin": "مدير",
+  "Could not save. Please try again.": "تعذّر الحفظ. حاول مرة أخرى.",
+  "Name must be 1 to 60 characters": "يجب أن يكون الاسم من حرف إلى 60 حرفاً",
+  "TMDB + Brevo": "TMDB + Brevo",
+  "Reload the page to continue.": "أعد تحميل الصفحة للمتابعة.",
+  "Reload": "إعادة التحميل"
 }
