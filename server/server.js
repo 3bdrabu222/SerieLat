@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import dotenv from 'dotenv';
-import { connectDB } from './config/db.js';
+import { connectDB, dbReady, requireDB } from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import favoritesRoutes from './routes/favoritesRoutes.js';
@@ -28,15 +28,15 @@ app.use(cookieParser());
 connectDB();
 
 // Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/user', userRoutes);
-app.use('/api/favorites', favoritesRoutes);
-app.use('/api/watchlater', watchLaterRoutes);
+app.use('/api/auth', requireDB, authRoutes);
+app.use('/api/user', requireDB, userRoutes);
+app.use('/api/favorites', requireDB, favoritesRoutes);
+app.use('/api/watchlater', requireDB, watchLaterRoutes);
 app.use('/api/chat', chatRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'Server is running' });
+  res.json({ status: 'OK', message: 'Server is running', database: dbReady() ? 'up' : 'down' });
 });
 
 // 404 handler

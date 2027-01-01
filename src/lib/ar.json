@@ -511,5 +511,6 @@
   "Registration failed. Please try again.": "تعذر إنشاء الحساب. حاول مجدداً.",
   "Current password is incorrect": "كلمة المرور الحالية غير صحيحة",
   "Server error during login": "حدث خطأ في الخادم. حاول مجدداً.",
-  "Server error during registration": "حدث خطأ في الخادم. حاول مجدداً."
+  "Server error during registration": "حدث خطأ في الخادم. حاول مجدداً.",
+  "Accounts are temporarily unavailable. Please try again shortly.": "خدمة الحسابات متوقفة مؤقتاً. حاول بعد قليل."
 }
