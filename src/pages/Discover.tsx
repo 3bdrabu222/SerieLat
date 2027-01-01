@@ -1,7 +1,8 @@
 import { useParams, useSearchParams } from 'react-router-dom';
 import { image, MediaType, tmdb, toItem } from '../lib/tmdb';
 import { useAsync, useTitle } from '../lib/hooks';
-import { t } from '../lib/i18n';
+import { LANG, t } from '../lib/i18n';
+import { browseSeo } from '../../shared/seo.js';
 import { cn } from '../lib/utils';
 import { PosterCard, PosterGridSkeleton } from '../components/PosterCard';
 import { ErrorNote, PageHeader, Pagination, PosterGrid } from '../components/ui';
@@ -62,8 +63,9 @@ export function Discover({ mediaType }: { mediaType: MediaType }) {
   }), [mediaType, page, genre, lang, rating, year, sort]);
 
   const genreName = genres?.find(g => String(g.id) === genre)?.name;
-  const base = isMovie ? t('Movies') : t('TV Shows');
-  const title = [base, genreId && genreName, routeYear].filter(Boolean).join(' · ');
+  const title = genreId || routeYear
+    ? browseSeo(mediaType, { genre: genreId && genreName, year: routeYear }, LANG)
+    : isMovie ? t('Movies') : t('TV Shows');
   useTitle(title);
 
   const items = data?.results.map((r: any) => toItem(r, mediaType));

@@ -9,6 +9,8 @@ import favoritesRoutes from './routes/favoritesRoutes.js';
 import watchLaterRoutes from './routes/watchLaterRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 import { useAlertLink } from './controllers/alertsController.js';
+import { countVisit } from './controllers/visitController.js';
+import { rateLimit } from './middlewares/rateLimit.js';
 import { startAlerts } from './services/alertService.js';
 
 // Load environment variables
@@ -36,6 +38,7 @@ app.use('/api/user', requireDB, userRoutes);
 app.use('/api/favorites', requireDB, favoritesRoutes);
 app.use('/api/watchlater', requireDB, watchLaterRoutes);
 app.post('/api/alerts/link', requireDB, useAlertLink);
+app.post('/api/visit', rateLimit({ windowMs: 60 * 1000, max: 60 }), requireDB, countVisit);
 app.use('/api/chat', chatRoutes);
 
 // Health check

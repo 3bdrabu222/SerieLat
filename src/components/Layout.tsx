@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Cake, Calendar, ChevronDown, Clapperboard, Clock, Compass, Film, Gamepad2, Heart, Home, Languages, ListFilter, LogOut, Mail, MapPin,
+  Cake, Calendar, ChevronDown, Clapperboard, Clock, Compass, Film, Gamepad2, Heart, Home, Languages, LayoutList, ListFilter, LogOut, Mail, MapPin,
   Menu, Moon, Phone, Play, Search, Settings, Shield, Sparkles, Sun, Ticket, TrendingUp, Trophy, Tv, User, Users, X, LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { isArabic, setLanguage, t } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { SearchDialog } from './SearchDialog';
+import { useVisitCounter } from '../lib/visits';
 
 const ChatBot = lazy(() => import('./ChatBot').then(m => ({ default: m.ChatBot })));
 
@@ -35,6 +36,7 @@ const explore: { label: string; items: NavItem[] }[] = [
     label: t('Browse'),
     items: [
       { to: '/best-100', label: t('Best 100'), icon: Trophy },
+      { to: '/lists', label: t('Ready-made lists'), icon: LayoutList },
       { to: '/genres', label: t('Genres'), icon: ListFilter },
       { to: '/years', label: t('Years'), icon: Calendar },
       { to: '/popular-people', label: t('People'), icon: Users },
@@ -148,6 +150,7 @@ function PreferenceRows() {
 export function Layout() {
   const { user } = useAuth();
   const { pathname } = useLocation();
+  useVisitCounter();
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -271,7 +274,7 @@ function Footer() {
   const { isAuthenticated } = useAuth();
   const link = 'inline-flex min-h-8 items-center gap-2 hover:text-red-600 dark:hover:text-red-400';
   const columns = [
-    { title: t('Explore'), links: [['/best-100', t('Best 100')], ['/genres', t('Genres')], ['/years', t('Years')], ['/popular-people', t('People')]] },
+    { title: t('Explore'), links: [['/best-100', t('Best 100')], ['/lists', t('Ready-made lists')], ['/genres', t('Genres')], ['/years', t('Years')], ['/popular-people', t('People')]] },
     {
       title: t('Account'),
       links: isAuthenticated

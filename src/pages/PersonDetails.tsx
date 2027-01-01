@@ -1,5 +1,6 @@
 import { useTitle } from '../lib/hooks';
-import { t, TMDB_LANG } from '../lib/i18n';
+import { LANG, t, TMDB_LANG } from '../lib/i18n';
+import { personSeo } from '../../shared/seo.js';
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { User, MapPin, Calendar, Briefcase, Star, Film, Tv, Loader2, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
@@ -38,7 +39,7 @@ interface CombinedCredits {
 const PersonDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [person, setPerson] = useState<PersonDetails | null>(null);
-  useTitle(person?.name);
+  useTitle(person ? personSeo(person.name, LANG) : undefined);
   const [credits, setCredits] = useState<CombinedCredits | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

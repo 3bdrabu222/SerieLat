@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import axiosClient from '../api/axiosClient';
 import { useAuth } from '../context/AuthContext';
 import { Shield, Users, Trash2 } from 'lucide-react';
+import { VisitorStats } from '../components/VisitorStats';
 
 interface User {
   id: string;
@@ -70,6 +71,8 @@ export const AdminDashboard = () => {
             </div>
           </div>
         </div>
+
+        <VisitorStats />
 
         {/* Stats */}
         <div className="grid md:grid-cols-3 gap-6 mb-8">

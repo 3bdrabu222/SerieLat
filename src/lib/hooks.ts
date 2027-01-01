@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { pageSeo } from '../../shared/seo.js';
+import { LANG } from './i18n';
 
 /** Runs an async loader when deps change; ignores results that arrive too late. */
 export function useAsync<T>(load: () => Promise<T>, deps: unknown[]) {
@@ -20,8 +22,11 @@ export function useAsync<T>(load: () => Promise<T>, deps: unknown[]) {
   return { ...state, retry: () => setAttempt(a => a + 1) };
 }
 
+/** Pages people search for have a fuller name in shared/seo.js, which wins over `title`. */
 export function useTitle(title?: string) {
   useEffect(() => {
-    document.title = title ? `${title} | SerieLat` : 'SerieLat';
+    const full = pageSeo(window.location.pathname, LANG)?.title ?? title;
+    const brand = LANG === 'ar' ? 'سيريلات' : 'SerieLat';
+    document.title = !full ? brand : full.includes('SerieLat') ? full : `${full} | ${brand}`;
   }, [title]);
 }

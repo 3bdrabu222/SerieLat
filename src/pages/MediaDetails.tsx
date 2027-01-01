@@ -4,7 +4,8 @@ import { Check, Play, Share2, Star, User } from 'lucide-react';
 import { backdropSet, image, MediaItem, MediaType, tmdb, toItem, yearOf } from '../lib/tmdb';
 import { addRecent, refreshShow, toShowInfo } from '../lib/store';
 import { useAsync, useTitle } from '../lib/hooks';
-import { formatDate, formatRuntime, isArabic, t, TMDB_LANG } from '../lib/i18n';
+import { formatDate, formatRuntime, isArabic, LANG, t, TMDB_LANG } from '../lib/i18n';
+import { titleSeo } from '../../shared/seo.js';
 import { useTrailer } from '../components/Trailer';
 import { WhereToWatch } from '../components/WhereToWatch';
 import { EpisodeTracker } from '../components/EpisodeTracker';
@@ -75,7 +76,7 @@ export function MediaDetails({ type }: { type: MediaType }) {
   const openTrailer = useTrailer();
   const { data, loading, error, retry } = useAsync(() => loadDetails(type, id), [type, id]);
   const item = data && toItem(data, type);
-  useTitle(item?.title);
+  useTitle(item && titleSeo(type, item.title, data.original_title ?? data.original_name, yearOf(item.date), LANG));
 
   useEffect(() => {
     if (!data || String(data.id) !== id) return;

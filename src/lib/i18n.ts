@@ -4,6 +4,7 @@ const dictionary = ar as Record<string, string>;
 
 // index.html sets <html lang> before first paint; this only reads it.
 export const isArabic = document.documentElement.lang === 'ar';
+export const LANG = isArabic ? 'ar' : 'en';
 export const TMDB_LANG = isArabic ? 'ar-SA' : 'en-US';
 /** Gregorian months with Latin digits, matching the numbers TMDB data uses. */
 export const DATE_LOCALE = isArabic ? 'ar-EG-u-nu-latn' : 'en-US';

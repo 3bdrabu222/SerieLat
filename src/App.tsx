@@ -22,6 +22,8 @@ const GuessMovie = page(() => import('./pages/GuessMovie'), 'GuessMovie');
 const Genres = page(() => import('./pages/Genres'), 'Genres');
 const Years = page(() => import('./pages/Years'), 'Years');
 const Best100 = page(() => import('./pages/Best100'), 'Best100');
+const Lists = page(() => import('./pages/Lists'), 'Lists');
+const ListPage = page(() => import('./pages/Lists'), 'ListPage');
 const SearchResults = page(() => import('./pages/SearchResults'), 'SearchResults');
 const ReleaseCalendar = page(() => import('./pages/ReleaseCalendar'), 'ReleaseCalendar');
 const LatestTrailers = page(() => import('./pages/LatestTrailers'), 'LatestTrailers');
@@ -74,6 +76,8 @@ function App() {
                   <Route path="best-100" element={<Navigate to="/best-movies" replace />} />
                   <Route path="best-movies" element={<Best100 mediaType="movie" />} />
                   <Route path="best-tv" element={<Best100 mediaType="tv" />} />
+                  <Route path="lists" element={<Lists />} />
+                  <Route path="lists/:slug" element={<ListPage />} />
                   <Route path="genres" element={<Navigate to="/genres/movies" replace />} />
                   <Route path="genres/movies" element={<Genres mediaType="movie" />} />
                   <Route path="genres/tv" element={<Genres mediaType="tv" />} />

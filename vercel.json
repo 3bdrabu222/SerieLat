@@ -1,15 +1,24 @@
 {
+  "buildCommand": "npm run build && mv dist/index.html dist/app.html",
   "rewrites": [
     {
-      "source": "/:kind(movie|series|person)/:id(\\d+)",
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/sitemap-:part(pages|movies|series|people).xml",
+      "destination": "/api/sitemap?part=:part"
+    },
+    {
+      "source": "/:path((?!api/).*)",
       "has": [
         {
           "type": "header",
           "key": "user-agent",
-          "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|Snapchat|Pinterest|redditbot|Applebot|Googlebot|bingbot|SkypeUriPreview|Iframely).*"
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|Snapchat|Pinterest|redditbot|SkypeUriPreview|Iframely|Applebot|Googlebot|Google-InspectionTool|GoogleOther|bingbot|BingPreview|DuckDuckBot|YandexBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|Claude-SearchBot|Claude-User).*"
         }
       ],
-      "destination": "/api/preview?kind=:kind&id=:id"
+      "destination": "/api/preview?path=:path"
     },
     {
       "source": "/api/:path*",
@@ -17,7 +26,7 @@
     },
     {
       "source": "/(.*)",
-      "destination": "/index.html"
+      "destination": "/app.html"
     }
   ],
   "headers": [

@@ -11,6 +11,7 @@ import {
 } from '../controllers/userController.js';
 import { getProgress, saveProgress } from '../controllers/progressController.js';
 import { getAlerts, saveAlerts, sendSample } from '../controllers/alertsController.js';
+import { getVisits } from '../controllers/visitController.js';
 
 const router = express.Router();
 
@@ -26,6 +27,7 @@ router.put('/alerts', authMiddleware, saveAlerts);
 router.post('/alerts/sample', authMiddleware, sendSample);
 
 // Admin only routes
+router.get('/admin/visits', authMiddleware, roleMiddleware('admin'), getVisits);
 router.get('/admin/users', authMiddleware, roleMiddleware('admin'), getAllUsers);
 router.delete('/admin/users/:id', authMiddleware, roleMiddleware('admin'), deleteUser);
 
