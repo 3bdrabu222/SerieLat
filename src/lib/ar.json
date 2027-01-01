@@ -563,5 +563,18 @@
   "Confirm": "تأكيد",
   "Change my details": "تعديل بياناتي",
   "Send a new code in {seconds}s": "إرسال كود جديد بعد {seconds} ث",
-  "Send a new code": "إرسال كود جديد"
+  "Send a new code": "إرسال كود جديد",
+  "Your chats will appear here.": "ستظهر محادثاتك هنا.",
+  "to keep your chats on this device.": "لحفظ محادثاتك على هذا الجهاز.",
+  "What do you want to watch?": "ماذا تريد أن تشاهد؟",
+  "Describe it in your own words, or pick a request from this week's titles.": "صِفه بكلماتك، أو اختر طلباً جاهزاً من أعمال هذا الأسبوع.",
+  "Where can I watch {title}?": "أين أشاهد {title}؟",
+  "Play the trailer of {title}": "شغّل إعلان {title}",
+  "Suggest something like {title}": "اقترح لي شيئاً يشبه {title}",
+  "Open the page of {title}": "افتح صفحة {title}",
+  "Who stars in {title}?": "من أبطال {title}؟",
+  "Hide password": "إخفاء كلمة المرور",
+  "Show password": "إظهار كلمة المرور",
+  "Member ticket": "تذكرة عضو",
+  "Your name": "اسمك"
 }

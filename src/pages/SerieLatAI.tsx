@@ -1,8 +1,9 @@
-import { useTitle } from '../lib/hooks';
-import { t } from '../lib/i18n';
+import { useAsync, useTitle } from '../lib/hooks';
+import { formatDate, isArabic, t } from '../lib/i18n';
+import { image, tmdbList } from '../lib/tmdb';
+import { cn } from '../lib/utils';
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Bot, User, Loader2, Sparkles, Plus, MessageSquare, Trash2, Menu, X } from 'lucide-react';
+import { ArrowUp, History, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import ShinyText from '../components/reactbits/ShinyText';
 import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
@@ -30,6 +31,35 @@ interface ChatSession {
 
 const MAX_CHAT_SESSIONS = 20; // Maximum number of chats to keep
 
+const PROMPTS = ['Where can I watch {title}?', 'Play the trailer of {title}', 'Suggest something like {title}', 'Open the page of {title}', 'Who stars in {title}?'];
+
+/** A strip of this week's titles; each frame is a request the assistant can carry out. */
+function PromptStrip({ onPick }: { onPick: (text: string) => void }) {
+  const { data, error } = useAsync(async () => (await tmdbList('/trending/all/week')).filter(m => m.backdrop && m.title).slice(0, PROMPTS.length), []);
+  if (error) return null;
+  return (
+    <div className="film-strip" dir="ltr">
+      <ul className="no-scrollbar flex snap-x gap-2 overflow-x-auto px-2" dir={isArabic ? 'rtl' : 'ltr'}>
+        {PROMPTS.map((prompt, i) => {
+          const media = data?.[i];
+          const text = media && t(prompt, { title: media.title });
+          return (
+            <li key={prompt} className="w-60 shrink-0 snap-start sm:w-64">
+              {media && text ? (
+                <button onClick={() => onPick(text)} className="group relative block aspect-video w-full overflow-hidden rounded-sm text-start focus-visible:ring-inset focus-visible:ring-offset-0">
+                  <img src={image(media.backdrop, 'w780')} alt="" className="h-full w-full object-cover" />
+                  <span className="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-950/50 to-transparent transition-opacity group-hover:opacity-80" />
+                  <span dir="auto" className="absolute inset-x-0 bottom-0 line-clamp-3 p-3 font-medium leading-snug text-white">{text}</span>
+                </button>
+              ) : <div className="aspect-video w-full rounded-sm bg-gray-800" />}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 export function SerieLatAI() {
   useTitle(t('SerieLat AI'));
   const { isAuthenticated, user } = useAuth();
@@ -40,8 +70,11 @@ export function SerieLatAI() {
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 1024);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  // Read when a reply lands, which can be long after the question was asked
+  const openChat = useRef(currentChatId);
+  openChat.current = currentChatId;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Get user-specific storage key for chat sessions
   const getStorageKey = () => {
@@ -71,7 +104,8 @@ export function SerieLatAI() {
       if (savedSessions) {
         try {
           const parsed = JSON.parse(savedSessions);
-          const sessionsWithDates = parsed.map((session: any) => ({
+          // Chats where nothing was asked are not worth listing
+          const sessionsWithDates = parsed.filter((session: any) => session.messages.some((m: any) => m.sender === 'user')).map((session: any) => ({
             ...session,
             createdAt: new Date(session.createdAt),
             lastUpdated: new Date(session.lastUpdated),
@@ -81,6 +115,9 @@ export function SerieLatAI() {
             }))
           }));
           setChatSessions(sessionsWithDates);
+
+          // Asked before the session was confirmed: stay in that chat
+          if (messages.length > 0) return;
           
           // Load the most recent chat
           if (sessionsWithDates.length > 0) {
@@ -98,55 +135,38 @@ export function SerieLatAI() {
     }
     
     // Start new chat for guest users or first-time users
-    startNewChat();
+    if (!isAuthenticated || messages.length === 0) startNewChat();
   }, [isAuthenticated, user?.id]);
+
+  /** Changes the saved chats on screen and in storage together. */
+  const updateSessions = (change: (sessions: ChatSession[]) => ChatSession[]) => {
+    const storageKey = getStorageKey();
+    setChatSessions(prev => {
+      const next = change(prev);
+      if (storageKey) localStorage.setItem(storageKey, JSON.stringify(next));
+      return next;
+    });
+  };
 
   // Save current chat to sessions whenever messages change
   useEffect(() => {
     if (isAuthenticated && user && currentChatId && messages.length > 0) {
-      const storageKey = getStorageKey();
-      if (!storageKey) return;
-
-      let updatedSessions = chatSessions.map(session => {
-        if (session.id === currentChatId) {
-          return {
-            ...session,
-            messages,
-            title: generateChatTitle(messages),
-            lastUpdated: new Date()
-          };
-        }
-        return session;
+      updateSessions(sessions => {
+        const now = new Date();
+        const saved = { messages, title: generateChatTitle(messages), lastUpdated: now };
+        return sessions.some(s => s.id === currentChatId)
+          ? sessions.map(s => (s.id === currentChatId ? { ...s, ...saved } : s))
+          : [{ id: currentChatId, createdAt: now, ...saved }, ...sessions].slice(0, MAX_CHAT_SESSIONS);
       });
-
-      // If current chat doesn't exist in sessions, add it
-      if (!chatSessions.find(s => s.id === currentChatId)) {
-        const newSession: ChatSession = {
-          id: currentChatId,
-          title: generateChatTitle(messages),
-          messages,
-          createdAt: new Date(),
-          lastUpdated: new Date()
-        };
-        updatedSessions.unshift(newSession);
-      }
-
-      // Enforce maximum chat limit - keep only the most recent chats
-      if (updatedSessions.length > MAX_CHAT_SESSIONS) {
-        updatedSessions = updatedSessions.slice(0, MAX_CHAT_SESSIONS);
-      }
-
-      setChatSessions(updatedSessions);
-      localStorage.setItem(storageKey, JSON.stringify(updatedSessions));
     }
   }, [messages, currentChatId, isAuthenticated, user]);
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (messages.length) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages, isLoading]);
 
-  const sendMessage = async (e?: React.FormEvent, text = inputValue) => {
+  const sendMessage = async (e?: React.SyntheticEvent, text = inputValue) => {
     e?.preventDefault();
 
     if (!text.trim() || isLoading) return;
@@ -156,6 +176,12 @@ export function SerieLatAI() {
       text: text.trim(),
       sender: 'user',
       timestamp: new Date()
+    };
+
+    const askedIn = currentChatId;
+    const deliver = (reply: Message) => {
+      if (openChat.current === askedIn) setMessages(prev => [...prev, reply]);
+      else updateSessions(sessions => sessions.map(s => (s.id === askedIn ? { ...s, messages: [...s.messages, reply] } : s)));
     };
 
     setMessages(prev => [...prev, userMessage]);
@@ -175,7 +201,7 @@ export function SerieLatAI() {
         timestamp: new Date()
       };
 
-      setMessages(prev => [...prev, aiMessage]);
+      deliver(aiMessage);
     } catch (error) {
       console.error('Error sending message:', error);
       
@@ -186,32 +212,20 @@ export function SerieLatAI() {
         timestamp: new Date()
       };
 
-      setMessages(prev => [...prev, errorMessage]);
+      deliver(errorMessage);
     } finally {
       setIsLoading(false);
       inputRef.current?.focus();
     }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage(e as any);
-    }
+  const startNewChat = () => {
+    setCurrentChatId(`chat_${Date.now()}`);
+    setMessages([]);
   };
 
-  const startNewChat = () => {
-    const newChatId = `chat_${Date.now()}`;
-    const welcomeMessage: Message = {
-      id: Date.now().toString(),
-      text: t('Hello! I\'m SerieLat AI, your movie and TV series assistant. Ask me anything about movies, actors, recommendations, or anything else!'),
-      sender: 'ai',
-      timestamp: new Date()
-    };
-    
-    setCurrentChatId(newChatId);
-    setMessages([welcomeMessage]);
-  };
+  /** The history covers the page on small screens, so close it after a choice there. */
+  const closeOnSmall = () => window.innerWidth < 1024 && setSidebarOpen(false);
 
   const switchChat = (chatId: string) => {
     const chat = chatSessions.find(s => s.id === chatId);
@@ -223,14 +237,7 @@ export function SerieLatAI() {
 
   const deleteChat = (chatId: string) => {
     const updatedSessions = chatSessions.filter(s => s.id !== chatId);
-    setChatSessions(updatedSessions);
-    
-    if (isAuthenticated && user) {
-      const storageKey = getStorageKey();
-      if (storageKey) {
-        localStorage.setItem(storageKey, JSON.stringify(updatedSessions));
-      }
-    }
+    updateSessions(sessions => sessions.filter(s => s.id !== chatId));
 
     // If deleted chat was current, switch to another or create new
     if (chatId === currentChatId) {
@@ -242,257 +249,123 @@ export function SerieLatAI() {
     }
   };
 
+  const iconButton = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-md hover:bg-gray-500/15';
+  const mark = <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-red-600 text-white"><Sparkles className="h-5 w-5" /></span>;
+
   return (
-    <div className="relative flex h-[calc(100dvh-11rem)] min-h-[420px] lg:h-[calc(100dvh-7rem)]">
-      {/* Mobile Overlay */}
+    <div className="full-bleed -mb-16 -mt-6 flex h-[calc(100dvh-8rem)] min-h-[420px] lg:h-[calc(100dvh-4rem)]">
       {sidebarOpen && (
-        <div 
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
+        <>
+          <div className="fixed inset-0 z-40 bg-black/60 lg:hidden" onClick={() => setSidebarOpen(false)} />
+          <aside aria-label={t('Chat History')} className="fixed bottom-16 start-0 top-16 z-40 flex w-72 flex-col bg-gray-100 dark:bg-gray-950 lg:static">
+            <div className="flex h-14 shrink-0 items-center justify-between pe-2 ps-5">
+              <h2 className="font-semibold">{t('Chat History')}</h2>
+              <button onClick={() => setSidebarOpen(false)} aria-label={t('Close')} className={iconButton}><X className="h-5 w-5" /></button>
+            </div>
+            {chatSessions.length === 0 ? (
+              <p className="muted px-5 py-2 text-sm">
+                {isAuthenticated ? t('Your chats will appear here.') : <><Link to="/login" className="font-semibold text-red-600 hover:underline dark:text-red-400">{t('Sign in')}</Link> {t('to keep your chats on this device.')}</>}
+              </p>
+            ) : (
+              <ul className="flex-1 space-y-1 overflow-y-auto px-2 pb-4">
+                {chatSessions.map(session => (
+                  <li key={session.id} className={cn('group flex items-center rounded-md hover:bg-gray-500/10', currentChatId === session.id && 'bg-gray-500/20 hover:bg-gray-500/20')}>
+                    <button onClick={() => { switchChat(session.id); closeOnSmall(); }} aria-current={currentChatId === session.id || undefined} className="min-w-0 flex-1 rounded-md px-3 py-2.5 text-start">
+                      <span dir="auto" className="block truncate text-sm font-medium">{session.title}</span>
+                      <span className="muted text-xs">{formatDate(session.lastUpdated.toISOString(), { month: 'long', day: 'numeric' })}</span>
+                    </button>
+                    <button onClick={() => deleteChat(session.id)} aria-label={t('Delete chat')} title={t('Delete chat')} className={cn(iconButton, 'muted hover:text-red-600 focus-visible:opacity-100 dark:hover:text-red-400 lg:opacity-0 lg:group-hover:opacity-100')}>
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </aside>
+        </>
       )}
 
-      {/* Sidebar */}
-      <AnimatePresence>
-        {sidebarOpen && (
-          <motion.div
-            initial={{ x: -300, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: -300, opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="w-64 sm:w-72 lg:w-80 bg-white dark:bg-gray-800 border-e border-gray-200 dark:border-gray-700 flex flex-col fixed bottom-16 top-16 z-50 lg:relative lg:inset-auto lg:z-auto"
-          >
-            {/* Sidebar Header */}
-            <div className="p-3 sm:p-4 border-b border-gray-200 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-3 lg:hidden">
-                <h2 className="text-lg font-bold text-gray-900 dark:text-white">{t('Chat History')}</h2>
-                <button
-                  onClick={() => setSidebarOpen(false)}
-                  className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                >
-                  <X className="w-5 h-5 text-gray-600 dark:text-gray-400" />
-                </button>
-              </div>
-              <button
-                onClick={() => {
-                  startNewChat();
-                  setSidebarOpen(false);
-                }}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 sm:py-3.5 rounded-xl bg-red-600 hover:bg-red-700 active:scale-95 text-white font-semibold transition-all duration-300 group touch-manipulation"
-              >
-                <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform" />
-                <span className="text-sm sm:text-base">{t('New Chat')}</span>
-              </button>
-            </div>
+      <section className="flex min-w-0 flex-1 flex-col">
+        <div className="flex h-14 shrink-0 items-center gap-2 px-2 sm:px-4">
+          <button onClick={() => setSidebarOpen(!sidebarOpen)} aria-label={t('Chat History')} aria-expanded={sidebarOpen} className={cn(iconButton, sidebarOpen && 'lg:hidden')}><History className="h-5 w-5" /></button>
+          <h1 className="flex-1 pt-1 font-display text-2xl leading-none">{t('SerieLat AI')}</h1>
+          {messages.length > 0 && <button onClick={() => { startNewChat(); inputRef.current?.focus(); }} className="btn-ghost h-10 px-3 text-sm"><Plus className="h-4 w-4" />{t('New Chat')}</button>}
+        </div>
 
-            {/* Chat List */}
-            <div className="flex-1 overflow-y-auto p-2 sm:p-3">
-              {chatSessions.length === 0 ? (
-                <div className="text-center py-8 text-gray-500 dark:text-gray-400 text-sm">
-                  {t('No chat history yet')}
-                </div>
+        <div ref={scrollRef} className="flex flex-1 flex-col overflow-y-auto">
+          {messages.length === 0 ? (
+            <div className="my-auto w-full py-6">
+              <div className="mx-auto mb-8 max-w-3xl px-4 sm:px-6">
+                <p className="font-display text-4xl leading-tight sm:text-6xl">{t('What do you want to watch?')}</p>
+                <p className="muted mt-2 max-w-[60ch] sm:text-lg">{t('Describe it in your own words, or pick a request from this week\'s titles.')}</p>
+              </div>
+              <PromptStrip onPick={text => sendMessage(undefined, text)} />
+            </div>
+          ) : (
+            <div role="log" className="mx-auto w-full max-w-3xl space-y-8 px-4 py-6 sm:px-6">
+              {messages.map((message, index) => message.sender === 'user' ? (
+                <p key={message.id} dir="auto" className="ms-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-xl rounded-ee-none bg-red-600 px-4 py-2.5 text-white">{message.text}</p>
               ) : (
-                <div className="space-y-1.5">
-                  {chatSessions.map((session) => (
-                    <div
-                      key={session.id}
-                      className={`group relative flex items-center gap-2 sm:gap-3 px-3 py-3 sm:py-3.5 rounded-lg cursor-pointer transition-all duration-200 touch-manipulation active:scale-98 ${
-                        currentChatId === session.id
-                          ? 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 shadow-sm'
-                          : 'hover:bg-gray-50 dark:hover:bg-gray-700/50'
-                      }`}
-                      onClick={() => {
-                        switchChat(session.id);
-                        setSidebarOpen(false);
-                      }}
-                    >
-                      <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5 text-gray-500 dark:text-gray-400 flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm sm:text-base font-medium text-gray-900 dark:text-gray-100 truncate">
-                          {session.title}
-                        </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                          {session.lastUpdated.toLocaleDateString()}
-                        </p>
+                <div key={message.id} className="flex gap-3 sm:gap-4">
+                  {mark}
+                  <div className="min-w-0 flex-1">
+                    <p dir="auto" className="whitespace-pre-wrap break-words pt-1 leading-relaxed">{message.text}</p>
+                    {!!message.media?.length && (
+                      <div className="mt-4 flex gap-4 overflow-x-auto pb-2">
+                        {message.media.map(m => (
+                          <Link key={`${m.type}-${m.id}`} to={mediaPath(m)} className="group w-28 shrink-0 rounded-md sm:w-36">
+                            {m.image
+                              ? <img src={m.image} alt="" loading="lazy" className="aspect-[2/3] w-full rounded-md bg-gray-500/20 object-cover" />
+                              : <span className="block aspect-[2/3] w-full rounded-md bg-gray-500/20" />}
+                            <span dir="auto" className="mt-2 line-clamp-2 text-sm font-semibold group-hover:text-red-600 dark:group-hover:text-red-400">{m.title}</span>
+                            <span className="muted flex gap-3 text-sm">{m.year && <span>{m.year}</span>}{m.rating && <span>★ {m.rating}</span>}</span>
+                          </Link>
+                        ))}
                       </div>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          deleteChat(session.id);
-                        }}
-                        className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 p-1.5 sm:p-2 hover:bg-red-100 dark:hover:bg-red-900/20 rounded-lg transition-all touch-manipulation active:scale-95"
-                        title={t('Delete chat')}
-                      >
-                        <Trash2 className="w-4 h-4 text-red-600 dark:text-red-400" />
-                      </button>
-                    </div>
-                  ))}
+                    )}
+                    <ActionResults
+                      results={message.results}
+                      perform={perform}
+                      onChange={results => setMessages(prev => prev.map(m => (m.id === message.id ? { ...m, results } : m)))}
+                    />
+                    {index === messages.length - 1 && !isLoading && !!message.suggestions?.length && (
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {message.suggestions.map(s => (
+                          <button key={s} onClick={() => sendMessage(undefined, s)} className="chip h-auto min-h-10 whitespace-normal py-2 text-start">{s}</button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+              {isLoading && (
+                <div role="status" className="flex items-center gap-3 sm:gap-4">
+                  {mark}
+                  <ShinyText text={t('AI is thinking...')} color="#8a7e76" shineColor="#ff6f5b" speed={1.6} />
                 </div>
               )}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Main Chat Area */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {/* Header */}
-        <motion.div 
-          className="py-4 sm:py-5 lg:py-6 px-3 sm:px-4 lg:px-6 bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700"
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <div className="flex items-center justify-between max-w-4xl mx-auto">
-            <button
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="p-2 sm:p-2.5 rounded-lg hover:bg-white/50 dark:hover:bg-gray-800/50 active:scale-95 transition-all touch-manipulation"
-              aria-label={t('Toggle sidebar')}
-            >
-              <Menu className="w-5 h-5 sm:w-6 sm:h-6 text-gray-700 dark:text-gray-300" />
-            </button>
-            
-            <div className="flex items-center gap-2 sm:gap-3">
-              <div className="relative">
-                <div className="absolute inset-0 bg-red-600 blur-xl transition-all duration-500 rounded-full scale-150"></div>
-                <div className="relative p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-red-600 ">
-                  <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
-                </div>
-              </div>
-              <h1 className="text-lg sm:text-2xl lg:text-3xl font-display text-gray-900 dark:text-white ">
-                {t('SerieLat AI')}
-              </h1>
-            </div>
-            
-            <div className="w-8 sm:w-10"></div>
-          </div>
-        </motion.div>
-
-      {/* Chat Container */}
-      <div className="flex-1 overflow-y-auto px-3 sm:px-4 lg:px-6 py-4 sm:py-6 space-y-3 sm:space-y-4 bg-gray-50 dark:bg-gray-900">
-        <div className="max-w-4xl mx-auto space-y-3 sm:space-y-4">
-          {messages.map((message, index) => (
-            <motion.div
-              key={message.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: index * 0.05 }}
-              className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
-              <div className={`flex gap-2 sm:gap-3 max-w-[90%] sm:max-w-[85%] lg:max-w-[75%] ${message.sender === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
-                {/* Avatar */}
-                <div className={`flex-shrink-0 w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-full flex items-center justify-center ${
-                  message.sender === 'user' 
-                    ? 'bg-red-600 ' 
-                    : 'bg-red-600 '
-                }`}>
-                  {message.sender === 'user' ? (
-                    <User className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-                  ) : (
-                    <Bot className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-                  )}
-                </div>
-
-                {/* Message Bubble */}
-                <div className={`min-w-0 rounded-xl sm:rounded-2xl px-3 sm:px-4 py-2.5 sm:py-3 shadow-md ${
-                  message.sender === 'user'
-                    ? 'bg-red-600 text-white'
-                    : 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700'
-                }`}>
-                  <p className="text-sm sm:text-base whitespace-pre-wrap break-words leading-relaxed">
-                    {message.text}
-                  </p>
-                  {!!message.media?.length && (
-                    <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
-                      {message.media.map(m => (
-                        <Link key={`${m.type}-${m.id}`} to={mediaPath(m)} className="group w-24 shrink-0 sm:w-28">
-                          {m.image
-                            ? <img src={m.image} alt="" loading="lazy" className="aspect-[2/3] w-full rounded-lg object-cover" />
-                            : <span className="block aspect-[2/3] w-full rounded-lg bg-gray-500/20" />}
-                          <span className="mt-1.5 line-clamp-2 text-xs font-semibold group-hover:text-red-600 dark:group-hover:text-red-400">{m.title}</span>
-                          <span className="text-xs text-gray-500 dark:text-gray-400">{[m.year, m.rating && `★ ${m.rating}`].filter(Boolean).join(' · ')}</span>
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                  <ActionResults
-                    results={message.results}
-                    perform={perform}
-                    onChange={results => setMessages(prev => prev.map(m => (m.id === message.id ? { ...m, results } : m)))}
-                  />
-                  {index === messages.length - 1 && !isLoading && !!message.suggestions?.length && (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {message.suggestions.map(s => (
-                        <button key={s} onClick={() => sendMessage(undefined, s)} className="rounded-full border border-gray-300 px-3 py-1.5 text-start text-xs hover:border-red-500 dark:border-gray-600">{s}</button>
-                      ))}
-                    </div>
-                  )}
-                  <p className={`text-[10px] sm:text-xs mt-1.5 sm:mt-2 ${
-                    message.sender === 'user' 
-                      ? 'text-red-200' 
-                      : 'text-gray-500 dark:text-gray-400'
-                  }`}>
-                    {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </p>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-
-          {/* Loading Indicator */}
-          {isLoading && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex justify-start"
-            >
-              <div className="flex gap-2 sm:gap-3 max-w-[90%] sm:max-w-[85%] lg:max-w-[75%]">
-                <div className="flex-shrink-0 w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-full flex items-center justify-center bg-red-600 ">
-                  <Bot className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-                </div>
-                <div className="rounded-xl sm:rounded-2xl px-3 sm:px-4 py-2.5 sm:py-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-md">
-                  <div className="flex items-center gap-2">
-                    <Loader2 className="w-5 h-5 text-red-600 dark:text-red-400 animate-spin" />
-                    <span className="text-sm text-gray-600 dark:text-gray-400"><ShinyText text={t('AI is thinking...')} color="#a1958d" shineColor="#ff6f5b" speed={1.6} /></span>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
           )}
-
-          <div ref={messagesEndRef} />
         </div>
-      </div>
 
-      {/* Input Area - Fixed at Bottom */}
-      <div className="border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 sm:px-4 lg:px-6 py-3 sm:py-4 ">
-        <div className="max-w-4xl mx-auto">
-          <form onSubmit={sendMessage} className="flex gap-2 sm:gap-3">
-            <input
+        <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-3 pt-2 sm:px-6">
+          <form onSubmit={sendMessage} className="flex items-end gap-2 rounded-xl border border-gray-300 bg-white p-2 focus-within:border-red-500 dark:border-gray-700 dark:bg-gray-800">
+            <textarea
               ref={inputRef}
-              type="text"
+              rows={1}
+              dir={inputValue ? 'auto' : undefined}
               value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              onKeyPress={handleKeyPress}
+              onChange={e => setInputValue(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && sendMessage(e)}
+              aria-label={t('Ask about movies, series...')}
               placeholder={t('Ask about movies, series...')}
-              disabled={isLoading}
-              className="flex-1 px-3 sm:px-4 py-2.5 sm:py-3 lg:py-3.5 rounded-lg sm:rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent text-sm sm:text-base placeholder:text-gray-400 dark:placeholder:text-gray-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 touch-manipulation"
+              className="max-h-36 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 placeholder-gray-500 [field-sizing:content] focus-visible:ring-0 focus-visible:ring-offset-0 dark:placeholder-gray-400"
             />
-            <button
-              type="submit"
-              disabled={!inputValue.trim() || isLoading}
-              className="px-4 sm:px-5 lg:px-6 py-2.5 sm:py-3 lg:py-3.5 rounded-lg sm:rounded-xl bg-red-600 hover:bg-red-700 active:scale-95 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed disabled: transition-all duration-300 flex items-center gap-1.5 sm:gap-2 group touch-manipulation"
-            >
-              <span className="hidden sm:inline text-sm sm:text-base">{t('Send')}</span>
-              <Send className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-0.5 transition-transform" />
-            </button>
+            <button type="submit" aria-label={t('Send')} disabled={!inputValue.trim() || isLoading} className="btn-primary h-11 w-11 shrink-0 px-0"><ArrowUp className="h-5 w-5" /></button>
           </form>
-          <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-2 sm:mt-3 text-center px-2">
-            <span className="hidden sm:inline">{t('Press Enter to send •')} </span>{t('Chat history saved locally')} • {t('Your messages and list titles are sent to Google Gemini to write the answers.')}
-          </p>
+          <p className="muted mt-2 text-center text-xs">{t('Your messages and list titles are sent to Google Gemini to write the answers.')}</p>
         </div>
-      </div>
-      </div>
+      </section>
     </div>
   );
 }

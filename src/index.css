@@ -29,6 +29,22 @@
   /* Sprocket holes above and below the frames. */
   .film-strip { @apply bg-gray-950 py-5; background-image: repeating-linear-gradient(90deg, transparent 0 8px, rgb(255 255 255 / .28) 8px 18px, transparent 18px 26px), repeating-linear-gradient(90deg, transparent 0 8px, rgb(255 255 255 / .28) 8px 18px, transparent 18px 26px); background-size: 100% 8px; background-position: 0 6px, 0 calc(100% - 6px); background-repeat: no-repeat; }
 
+  /* Cinema ticket: each part has two punched corners, which meet at the tear line. */
+  .ticket-body, .ticket-stub {
+    mask: radial-gradient(circle 13px at var(--punch-a), transparent 96%, #000) , radial-gradient(circle 13px at var(--punch-b), transparent 96%, #000);
+    mask-composite: intersect;
+  }
+  .ticket-body { --punch-a: 0 0; --punch-b: 100% 0; }
+  .ticket-stub { --punch-a: 0 100%; --punch-b: 100% 100%; }
+  .ticket-stub::after { content: ''; position: absolute; inset: auto 18px 0; border-bottom: 3px dotted rgb(10 8 7 / .65); }
+  @media (min-width: 1024px) {
+    .ticket-body { --punch-a: 100% 0; --punch-b: 100% 100%; }
+    .ticket-stub { --punch-a: 0 0; --punch-b: 0 100%; }
+    [dir='rtl'] .ticket-body { --punch-a: 0 0; --punch-b: 0 100%; }
+    [dir='rtl'] .ticket-stub { --punch-a: 100% 0; --punch-b: 100% 100%; }
+    .ticket-stub::after { inset: 18px auto 18px; inset-inline-start: 0; border-bottom: 0; border-inline-start: 3px dotted rgb(10 8 7 / .65); }
+  }
+
   /* Break out of the centred container to the viewport edges. */
   .full-bleed { width: var(--page-w, 100vw); margin-inline: calc(50% - var(--page-w, 100vw) / 2); }
   .under-header { margin-top: calc(-1 * (var(--header-h) + 1.5rem)); }
